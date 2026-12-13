@@ -106,7 +106,8 @@ export function conferirResina(entrada, saida, comId, { numero, dataValida, text
     const l = comId(l0); if (!l) return;
     const tbs = Number.isFinite(+l.tbs) && +l.tbs >= 0 ? Math.round(+l.tbs * 2) / 2 : null; // aceita meio tambor
     if (!existe('resina_cargas', l.carga_id) || !existe('resina_produtores', l.produtor_id) || tbs === null) { ignorados++; return; }
-    saida.resina_carga_itens.push({ ...l, tbs, arrendamento: pct(l.arrendamento), kg_manual: peso(l.kg_manual) });
+    const precoLinha = (v) => { const n = v == null || v === '' ? null : numero(v); return n !== null && n > 0 ? n : null; };
+    saida.resina_carga_itens.push({ ...l, tbs, arrendamento: pct(l.arrendamento), kg_manual: peso(l.kg_manual), preco_produtor: precoLinha(l.preco_produtor), preco_arrendamento: precoLinha(l.preco_arrendamento) });
   });
   // % do insumo cobrado do produtor; sem o campo (ou inválido) fica de fora e vale 100%
   const pctProdutor = (v) => { const n = v == null || v === '' ? null : numero(v); return n !== null && n >= 0 && n <= 100 ? n : undefined; };

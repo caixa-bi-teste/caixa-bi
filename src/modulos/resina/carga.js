@@ -5,7 +5,7 @@ import { salvarItem } from '../../lib/api.js';
 import { icone, toast, confirmar, dialogo, mascaraDinheiro, erroNoCampo, limparErros, semRepetir, NUMERO, lerCampoNumero, numeroComProblema } from '../../lib/ui.js';
 import { desfazendo } from '../../components/lancamento.js';
 import { lerCarga, ultimaCarga, numeroPara, numeroEmUso, salvarCarga, excluirCarga, destinosUsados } from './dados.js';
-import { calcularCarga, precoNaData, codigoCarga } from './calculos.js';
+import { calcularCarga, precoNaData, codigoCarga, precoOk } from './calculos.js';
 import { criarCarreta } from './carreta.js';
 import { CAPACIDADE_PADRAO } from './tabelas.js';
 import { proximaCor } from './cadastros.js';
@@ -19,7 +19,9 @@ const NOVO = '__novo';
 
 const ativosMais = (lista, atual) => lista.filter((x) => x.ativo !== false || x.id === atual);
 const capacidade = () => caminhao(est.caminhao_id)?.capacidade || CAPACIDADE_PADRAO;
-const novoItem = (dados = {}) => ({ chave: ++seq, produtor_id: '', tbs: 0, arrendamento: 0, kg_manual: null, ...dados });
+const novoItem = (dados = {}) => ({ chave: ++seq, produtor_id: '', tbs: 0, arrendamento: 0, kg_manual: null, preco_produtor: null, preco_arrendamento: null, ...dados });
+/** A linha tem preço próprio (diferente do da carga) para o produtor ou o arrendamento */
+const temPrecoProprio = (item) => precoOk(item.preco_produtor) != null || precoOk(item.preco_arrendamento) != null;
 
 export default {
   titulo: 'Carga',
@@ -32,6 +34,7 @@ export default {
     <p><strong>Peso na nota fiscal</strong> (opcional): se a nota já foi emitida, digite o peso dela. O sistema avisa se os kg da carga não baterem com a nota. Dá para salvar mesmo assim: na lista de cargas ela fica com o selo <strong>Não bate com a nota</strong>.</p>
     <p>Nos pesos e kg, digite do jeito que preferir: <strong>5230,5</strong>, <strong>5.230,5</strong> ou <strong>5230.5</strong>. Ao sair do campo, o número aparece como o sistema entendeu.</p>
     <p><strong>3. Produtores</strong>: para cada produtor, informe os <strong>Tbs</strong> (tambores) e a <strong>% de arrendamento</strong> desta carga. Os tambores vão caindo na carreta: a parte de baixo tem a cor do produtor e a de cima, preta, é o arrendamento.</p>
+    <p><strong>Preço diferente</strong>: se nesta venda o produtor e o arrendamento recebem preços diferentes (ex.: o produtor à vista, mais barato, e o arrendamento a prazo, mais caro), toque em <strong>Preço diferente</strong> na linha do produtor e digite o R$ do kg de cada parte. O que ficar vazio usa o preço da carga. A conta corrente usa o preço do arrendamento, e o extrato do produtor, o dele.</p>
     <p>O <strong>kg</strong> de cada produtor é calculado pelos Tbs. Se souber o kg exato de alguém, digite: ele fica amarelo e o resto do peso é dividido entre os outros. O botão ↺ volta para o cálculo automático.</p>
     <p>A carreta para de andar no botão <strong>Parar</strong>. Se o aparelho pede menos movimento (ou você desligou as animações em Ajustes), ela aparece parada.</p>`,
 
@@ -49,7 +52,7 @@ export default {
           <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">Ela pode ter sido excluída.</p><a href="#cargas" class="btn-sec mt-4">Ver as cargas</a></div>`;
         return;
       }
-      est = { nota: '', destino: '', titular_id: null, kg_nota: null, ...original.carga, precoManual: true, itens: original.itens.map((i) => novoItem({ produtor_id: i.produtor_id, tbs: i.tbs, arrendamento: i.arrendamento, kg_manual: i.kg_manual ?? null })) };
+      est = { nota: '', destino: '', titular_id: null, kg_nota: null, ...original.carga, precoManual: true, itens: original.itens.map((i) => novoItem({ produtor_id: i.produtor_id, tbs: i.tbs, arrendamento: i.arrendamento, kg_manual: i.kg_manual ?? null, preco_produtor: precoOk(i.preco_produtor), preco_arrendamento: precoOk(i.preco_arrendamento) })) };
     } else {
       ultima = await ultimaCarga();
       if (!ctx.aindaAtual()) return;
@@ -192,6 +195,9 @@ export default {
           if (campo === 'tbs') item.tbs = n || 0; // aceita meio tambor (28,5): o campo arredonda de 0,5 em 0,5
           else if (campo === 'arrendamento') item.arrendamento = n ?? 0;
           else item.kg_manual = n;
+        } else if (campo === 'preco_produtor' || campo === 'preco_arrendamento') {
+          const v = lerValor(t.value);
+          item[campo] = Number.isFinite(v) && v > 0 ? v : null; // vazio = usa o preço da carga
         }
         t.removeAttribute('aria-invalid');
       } else if (t.name === 'preco_kg') {
@@ -280,6 +286,21 @@ export default {
         est.itens.find((x) => x.chave === k).kg_manual = null;
         atualizar(form);
         b.closest('[data-item]').querySelector('[data-campo-item="kg_manual"]').focus();
+      } else if (b.dataset.precoDiferente !== undefined) {
+        const li = b.closest('[data-item]');
+        const item = est.itens.find((x) => x.chave === +li.dataset.item);
+        if (item.precoAberto || temPrecoProprio(item)) {
+          // fecha e volta ao preço da carga
+          Object.assign(item, { precoAberto: false, preco_produtor: null, preco_arrendamento: null });
+          desenharLinhas(form);
+          atualizar(form);
+          form.querySelector(`[data-item="${item.chave}"] [data-preco-diferente]`)?.focus();
+        } else {
+          item.precoAberto = true;
+          desenharLinhas(form);
+          atualizar(form);
+          form.querySelector(`[data-item="${item.chave}"] [data-campo-item="preco_produtor"]`)?.focus();
+        }
       } else if (b.dataset.usarPreco !== undefined) {
         usarPrecoCadastrado(form);
         dicaPreco(form);
@@ -347,9 +368,28 @@ function desenharLinhas(form) {
       <div><label class="rotulo flex items-center justify-between text-xs" for="i-kg-${k}">kg <button type="button" class="cursor-pointer rounded px-1 text-amber-800 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/50" data-kg-auto hidden aria-label="Voltar o kg ao cálculo automático" title="Voltar ao automático">↺</button></label>
         <input id="i-kg-${k}" ${NUMERO} class="campo tabular-nums" data-campo-item="kg_manual" value="${numeroParaCampo(item.kg_manual)}"></div>
       <div class="flex justify-end"><button type="button" class="btn-icone hover:text-red-700" data-remover aria-label="Tirar ${esc(item.produtor_id ? nomeProdutor(item.produtor_id) : `o produtor ${n + 1}`)} da carga" title="Tirar da carga">${icone('x')}</button></div>
+      ${linhaPrecos(item)}
       <p class="col-span-2 text-sm tabular-nums text-stone-600 sm:col-span-5 dark:text-stone-400" data-valores></p>
     </li>`;
   }).join('');
+  for (const c of ul.querySelectorAll('[data-campo-item^="preco_"]')) mascaraDinheiro(c);
+}
+
+/** Botão "Preço diferente" e, aberto, o R$ do kg do produtor e do arrendamento desta linha */
+function linhaPrecos(item) {
+  const k = item.chave;
+  const aberto = item.precoAberto || temPrecoProprio(item);
+  const nome = item.produtor_id ? nomeProdutor(item.produtor_id) : 'este produtor';
+  const botao = `<button type="button" class="cursor-pointer text-sm font-semibold text-brand-700 underline-offset-2 hover:underline dark:text-brand-300" data-preco-diferente aria-expanded="${aberto}">
+    ${aberto ? `Usar o preço da carga para ${esc(nome)}` : 'Preço diferente para o produtor ou o arrendamento'}</button>`;
+  if (!aberto) return `<div class="col-span-2 sm:col-span-5">${botao}</div>`;
+  const campo = (qual, rotulo) => `<div data-campo><label class="rotulo text-xs" for="i-preco-${qual}-${k}">${rotulo}</label>
+    <input id="i-preco-${qual}-${k}" class="campo tabular-nums" inputmode="numeric" data-dinheiro data-campo-item="preco_${qual}" value="${precoOk(item[`preco_${qual}`]) ? valorParaCampo(item[`preco_${qual}`]) : ''}" placeholder="${est.preco_kg ? valorParaCampo(est.preco_kg) : '0,00'}" aria-describedby="i-preco-dica-${k}"></div>`;
+  return `<div class="col-span-2 grid gap-2 rounded-xl bg-stone-50 p-3 sm:col-span-5 dark:bg-stone-800/60">
+    <div class="grid grid-cols-2 gap-2 sm:max-w-md">${campo('produtor', 'R$ do kg · produtor')}${campo('arrendamento', 'R$ do kg · arrendamento')}</div>
+    <p id="i-preco-dica-${k}" class="dica mt-0">Vazio = preço da carga (<span data-preco-carga>${est.preco_kg ? brl(est.preco_kg) : 'sem preço'}</span>). Ex.: produtor à vista (menor) e arrendamento a prazo (maior).</p>
+    <div>${botao}</div>
+  </div>`;
 }
 
 /** Recalcula tudo e atualiza a tela (sem redesenhar os campos, para não perder o foco) */
@@ -367,9 +407,15 @@ function atualizar(form) {
     kgCampo.classList.toggle('kg-manual', manual);
     li.querySelector('[data-kg-auto]').hidden = !manual;
     if (!manual && document.activeElement !== kgCampo) kgCampo.value = l && item.tbs ? numeroParaCampo(l.kg, 2) : '';
+    const aKg = (p) => (l?.preco_diferente ? ` <span class="text-xs">(${brl(p)}/kg)</span>` : '');
     li.querySelector('[data-valores]').innerHTML = l && (l.valor || item.tbs)
-      ? `Valor <strong class="text-stone-900 dark:text-stone-100">${brl(l.valor)}</strong> · Produtor <strong class="text-stone-900 dark:text-stone-100">${brl(l.produtor)}</strong> · Arrendamento <strong class="text-stone-900 dark:text-stone-100">${brl(l.arrendamento)}</strong>`
+      ? `Valor <strong class="text-stone-900 dark:text-stone-100">${brl(l.valor)}</strong> · Produtor <strong class="text-stone-900 dark:text-stone-100">${brl(l.produtor)}</strong>${aKg(l.preco_linha_produtor)} · Arrendamento <strong class="text-stone-900 dark:text-stone-100">${brl(l.arrendamento)}</strong>${aKg(l.preco_linha_arrendamento)}`
       : '';
+    // o preço da carga pode ter mudado: atualiza a dica e o exemplo dos campos de preço da linha
+    const precoCarga = est.preco_kg ? valorParaCampo(est.preco_kg) : '0,00';
+    for (const c of li.querySelectorAll('[data-campo-item^="preco_"]')) c.placeholder = precoCarga;
+    const dicaCarga = li.querySelector('[data-preco-carga]');
+    if (dicaCarga) dicaCarga.textContent = est.preco_kg ? brl(est.preco_kg) : 'sem preço';
   }
 
   // diferença entre as pesagens
@@ -538,6 +584,9 @@ async function conferir(form) {
   for (const [n, item] of est.itens.entries()) {
     if (!item.produtor_id) return problemaNaLinha(item, 'produtor_id', `Escolha o produtor da linha ${n + 1} (ou tire a linha).`);
     if (!item.tbs && item.kg_manual == null) return problemaNaLinha(item, 'tbs', `Informe os Tbs de ${nomeProdutor(item.produtor_id)} (ou tire da carga).`);
+    for (const campo of ['preco_produtor', 'preco_arrendamento']) {
+      if (item[campo] > VALOR_MAXIMO) return problemaNaLinha(item, campo, `O valor máximo é ${valorMaximoTexto()}.`);
+    }
   }
   const r = calcularCarga(est, est.itens);
   const base = est.peso_base;

@@ -27,7 +27,20 @@ export function diferencaDePeso(carga) {
  * - O kg sai dos Tbs: o peso da carga é dividido pela quantidade de Tbs. Se a pessoa digitou
  *   o kg de um produtor (kg_manual), ele fica como está e o resto do peso é dividido entre os outros.
  * - Valor = kg × preço; o arrendamento é a % do valor; o produtor fica com o resto.
+ * - Preço diferente (ex.: o produtor recebe à vista, mais barato, e o arrendamento a prazo, mais caro):
+ *   cada linha pode ter `preco_produtor` e/ou `preco_arrendamento`. Sem eles, vale o preço da carga.
+ *   Aí o kg é dividido pela % (kg do arrendamento e kg do produtor) e cada parte usa o seu preço;
+ *   o valor da linha é a soma das duas partes.
  */
+export const precoOk = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+
+/** Preços que valem numa linha da carga: { produtor, arrendamento, diferente } */
+export function precosDaLinha(carga, item) {
+  const base = carga.preco_kg || 0;
+  const p = precoOk(item.preco_produtor), a = precoOk(item.preco_arrendamento);
+  return { produtor: p ?? base, arrendamento: a ?? base, diferente: (p != null && Math.abs(p - base) >= 0.005) || (a != null && Math.abs(a - base) >= 0.005) };
+}
+
 export function calcularCarga(carga, itens) {
   const preco = carga.preco_kg || 0;
   const peso = pesoDaCarga(carga);
@@ -38,9 +51,17 @@ export function calcularCarga(carga, itens) {
 
   const linhas = itens.map((i) => {
     const kg = manual(i) ? i.kg_manual : (i.tbs || 0) * kgPorTb;
-    const valor = centavos(kg * preco);
-    const arrendamento = centavos(valor * (i.arrendamento || 0) / 100);
-    return { ...i, kg, manual: manual(i), valor, arrendamento, produtor: centavos(valor - arrendamento) };
+    const precos = precosDaLinha(carga, i);
+    const base = { ...i, kg, manual: manual(i), preco_linha_produtor: precos.produtor, preco_linha_arrendamento: precos.arrendamento, preco_diferente: precos.diferente };
+    if (!precos.diferente) {
+      const valor = centavos(kg * preco);
+      const arrendamento = centavos(valor * (i.arrendamento || 0) / 100);
+      return { ...base, valor, arrendamento, produtor: centavos(valor - arrendamento) };
+    }
+    const kgArr = kg * (i.arrendamento || 0) / 100;
+    const arrendamento = centavos(kgArr * precos.arrendamento);
+    const produtor = centavos((kg - kgArr) * precos.produtor);
+    return { ...base, valor: centavos(arrendamento + produtor), arrendamento, produtor };
   });
   const soma = (k) => linhas.reduce((s, l) => s + l[k], 0);
   const totais = {
@@ -131,7 +152,8 @@ export function linhasContaCorrente(cargas, itensPorCarga, movimentos, titularId
       linhas.push({
         tipo: 'carga', carga_id: c.id, carga: c, data: c.data, produtor_id: l.produtor_id,
         nota: c.nota || '', destino: c.destino || '', tbs: l.tbs || 0, pct: pctArr, kg: l.kg,
-        media, preco: c.preco_kg || 0, valor: l.valor, parte: l.produtor,
+        // na conta do arrendamento, o R$ do kg é o do arrendamento (pode ser diferente do da carga)
+        media, preco: l.preco_linha_arrendamento, preco_produtor: l.preco_linha_produtor, preco_diferente: l.preco_diferente, valor: l.valor, parte: l.produtor,
         credito: 0, debito: l.arrendamento,
       });
     });
@@ -232,7 +254,8 @@ export function extratoDoProdutor({ cargas, itensPorCarga, insumos = [], lancame
       const pctArr = itens[n].arrendamento || 0; // em `l`, arrendamento já é o valor em R$
       linhasCargas.push({
         carga_id: c.id, carga: c, data: c.data, nota: c.nota || '', destino: c.destino || '', titular_id: c.titular_id || null,
-        tbs: l.tbs || 0, kg: l.kg, preco: c.preco_kg || 0, valor: l.valor,
+        // no extrato do produtor, o R$ do kg é o dele (pode ser diferente do da carga)
+        tbs: l.tbs || 0, kg: l.kg, preco: l.preco_linha_produtor, preco_arrendamento: l.preco_linha_arrendamento, preco_diferente: l.preco_diferente, valor: l.valor,
         pct_arr: pctArr, pct_dele: 100 - pctArr, arrendamento: l.arrendamento, parte: l.produtor,
       });
     });

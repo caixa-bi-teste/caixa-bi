@@ -6,7 +6,7 @@ import { local } from '../../lib/local-db.js';
 import { traduzirErro, carregarCadastros } from '../../lib/api.js';
 import { mesISO } from '../../lib/format.js';
 import { store } from '../../lib/store.js';
-import { proximoNumero, creditosDoCaixa } from './calculos.js';
+import { proximoNumero, creditosDoCaixa, precoOk } from './calculos.js';
 import { lerPreferencias } from '../../lib/preferencias.js';
 
 const ok = ({ data, error }) => {
@@ -78,8 +78,10 @@ export async function salvarCarga(carga, itens, { numeroManual = false } = {}) {
     const numero = numeroManual ? carga.numero : await numeroPara(carga.data);
     [salva] = ok(await local.from('resina_cargas').insert([{ ...carga, id: crypto.randomUUID(), numero, criado_em: agora() }]).select());
   }
-  const linhas = itens.map(({ produtor_id, tbs, arrendamento, kg_manual }) => ({
+  const linhas = itens.map(({ produtor_id, tbs, arrendamento, kg_manual, preco_produtor, preco_arrendamento }) => ({
     id: crypto.randomUUID(), carga_id: salva.id, produtor_id, tbs, arrendamento, kg_manual: kg_manual ?? null,
+    // preço diferente do da carga para a parte do produtor e/ou do arrendamento (vazio = o da carga)
+    preco_produtor: precoOk(preco_produtor), preco_arrendamento: precoOk(preco_arrendamento),
   }));
   if (linhas.length) ok(await local.from('resina_carga_itens').insert(linhas));
 

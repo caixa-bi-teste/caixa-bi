@@ -54,6 +54,7 @@ export default {
           <div class="mt-3">${faixaProdutores(itens)}</div>
           <div class="mt-2 flex flex-wrap gap-2">
             <span class="selo selo-neutro">Arrendamento ${brl(r.totais.arrendamento)}</span>
+            ${r.itens.some((l) => l.preco_diferente) ? '<span class="selo selo-neutro">Preço diferente por produtor</span>' : ''}
             ${c.nota ? `<span class="selo selo-neutro">Nota ${esc(c.nota)}</span>` : ''}
             ${c.destino ? `<span class="selo selo-neutro">Destino: ${esc(c.destino)}</span>` : ''}
             ${c.titular_id ? `<span class="selo selo-neutro">${esc(titular(c.titular_id)?.nome ?? 'Conta excluída')}</span>` : ''}

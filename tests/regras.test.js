@@ -107,6 +107,26 @@ t('preferência inválida volta ao padrão',coresDasPreferencias({paleta:'person
   t('resina: um peso só, sem diferença', diferencaDePeso({ peso_fazenda: 100, peso_chegada: null }), null);
   t('resina: sem itens', calcularCarga(carga, []).totais, { tbs: 0, kg: 0, valor: 0, arrendamento: 0, produtor: 0 });
   t('resina: 0% e 100% de arrendamento', calcularCarga(carga, [{ produtor_id: 'a', tbs: 1, arrendamento: 0 }, { produtor_id: 'b', tbs: 1, arrendamento: 100 }]).itens.map((i) => i.produtor === i.valor ? 'tudo' : i.produtor === 0 ? 'nada' : 'parte'), ['tudo', 'nada']);
+  // preço diferente: produtor à vista (menor) e arrendamento a prazo (maior)
+  {
+    const c = { preco_kg: 5, peso_chegada: 1000, peso_base: 'chegada' };
+    const d = calcularCarga(c, [{ produtor_id: 'a', tbs: 10, arrendamento: 40, preco_produtor: 4.5, preco_arrendamento: 5.5 }]);
+    t('preço dif.: arrendamento = kg × % × preço dele', d.itens[0].arrendamento, 2200);
+    t('preço dif.: produtor = kg × resto × preço dele', d.itens[0].produtor, 2700);
+    t('preço dif.: valor = soma das partes', d.itens[0].valor, 4900);
+    t('preço dif.: marcado', d.itens[0].preco_diferente, true);
+    const s1 = calcularCarga(c, [{ produtor_id: 'a', tbs: 10, arrendamento: 40, preco_arrendamento: 6 }]).itens[0];
+    t('preço dif.: só o do arrendamento, produtor usa o da carga', [s1.arrendamento, s1.produtor], [2400, 3000]);
+    const igual = calcularCarga(c, [{ produtor_id: 'a', tbs: 10, arrendamento: 40, preco_produtor: 5, preco_arrendamento: null }]).itens[0];
+    t('preço dif.: igual ao da carga não conta como diferente', [igual.preco_diferente, igual.valor, igual.arrendamento], [false, 5000, 2000]);
+    const dois = calcularCarga(c, [{ produtor_id: 'a', tbs: 5, arrendamento: 50, preco_produtor: 4 }, { produtor_id: 'b', tbs: 5, arrendamento: 50 }]);
+    t('preço dif.: só na linha dele', [dois.itens[0].produtor, dois.itens[1].produtor, dois.totais.valor], [1000, 1250, 1000 + 1250 + 1250 + 1250]);
+    const cc = { id: 'x', numero: 1, data: '2026-12-01', titular_id: 't', ...c };
+    const lin = linhasContaCorrente([cc], new Map([['x', [{ produtor_id: 'a', tbs: 10, arrendamento: 40, preco_produtor: 4.5, preco_arrendamento: 5.5 }]]]), [], 't');
+    t('preço dif.: conta corrente usa o preço do arrendamento', [lin[0].preco, lin[0].debito, lin[0].parte], [5.5, 2200, 2700]);
+    const ex = extratoDoProdutor({ cargas: [cc], itensPorCarga: new Map([['x', [{ produtor_id: 'a', tbs: 10, arrendamento: 40, preco_produtor: 4.5, preco_arrendamento: 5.5 }]]]), produtorId: 'a', de: '2026-12-01', ate: '2026-12-31' });
+    t('preço dif.: extrato do produtor usa o preço dele', [ex.cargas[0].preco, ex.cargas[0].parte], [4.5, 2700]);
+  }
   // preço do kg por data e número das cargas
   const precos = [{ inicio: '2026-01-01', valor_kg: 4.8 }, { inicio: '2026-09-15', valor_kg: 5.1 }];
   t('resina: preço antes de mudar', precoNaData(precos, '2026-09-14').valor_kg, 4.8);
