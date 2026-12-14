@@ -72,9 +72,9 @@ export function gerarPdfProdutor({ produtor, periodo, extrato, nomeConta, textoI
 
   doc.titulo(`Insumos de ${produtor} (valores em R$)`);
   doc.tabela(
-    colunasDe(['Data', 'Insumo', 'Nota', 'Conta', 'Total', '% dele', 'Parte dele', 'Situação'], [58, 170, 70, 90, 70, 50, 70, 110], 4),
-    extrato.insumos.map((l) => [dataCompleta(l.data), `${textoInsumo(l)}${l.obs ? ` - ${l.obs}` : ''}`, l.nota, nomeConta(l.titular_id), moeda(l.total), pct(l.pct_produtor), moeda(l.parte), textoSituacao(l.situacao)]),
-    { total: ['Total', '', '', '', moeda(t.insumos), '', moeda(t.insumosDele), t.aDevolver ? `Falta ${moeda(t.aDevolver)}` : ''], vazio: 'Nenhum insumo dele no período.', cores: (i, j) => (j === 7 && extrato.insumos[i]?.situacao.estado === 'pendente' ? COR.ambar : null) },
+    colunasDe(['Data', 'Vencimento', 'Insumo', 'Nota', 'Conta', 'Total', '% dele', 'Parte dele', 'Situação'], [58, 62, 160, 66, 84, 66, 46, 66, 110], 5),
+    extrato.insumos.map((l) => [dataCompleta(l.data), l.vencimento ? dataCompleta(l.vencimento) : '—', `${textoInsumo(l)}${l.obs ? ` - ${l.obs}` : ''}`, l.nota, nomeConta(l.titular_id), moeda(l.total), pct(l.pct_produtor), moeda(l.parte), textoSituacao(l.situacao)]),
+    { total: ['Total', '', '', '', '', moeda(t.insumos), '', moeda(t.insumosDele), t.aDevolver ? `Falta ${moeda(t.aDevolver)}` : ''], vazio: 'Nenhum insumo dele no período.', cores: (i, j) => (j === 8 && extrato.insumos[i]?.situacao.estado === 'pendente' ? COR.ambar : null) },
   );
   doc.y -= 12;
   doc.texto(MARGEM, doc.y, TEXTO_INSUMOS, { tam: 7.5, c: COR.suave, largura: UTIL });
@@ -97,14 +97,14 @@ export function gerarExcelProdutor({ produtor, periodo, extrato, nomeConta, text
   ];
   const insumos = [
     [T(`INSUMOS DE ${produtor.toUpperCase()} · ${periodo}`, E.tituloCentro)],
-    cab(['DATA', 'INSUMO', 'NOTA', 'CONTA', 'TOTAL', '% DELE', 'PARTE DELE', 'SITUAÇÃO']),
-    ...extrato.insumos.map((l) => [D(l.data), T(`${textoInsumo(l)}${l.obs ? ` - ${l.obs}` : ''}`), T(l.nota), T(nomeConta(l.titular_id)),
+    cab(['DATA', 'VENCIMENTO', 'INSUMO', 'NOTA', 'CONTA', 'TOTAL', '% DELE', 'PARTE DELE', 'SITUAÇÃO']),
+    ...extrato.insumos.map((l) => [D(l.data), l.vencimento ? D(l.vencimento) : T(''), T(`${textoInsumo(l)}${l.obs ? ` - ${l.obs}` : ''}`), T(l.nota), T(nomeConta(l.titular_id)),
       N(l.total), N(l.pct_produtor / 100, E.porcento), N(l.parte), T(textoSituacao(l.situacao))]),
-    [T('TOTAL', E.negrito), T(''), T(''), T(''), N(t.insumos, E.totalDinheiro), T(''), N(t.insumosDele, E.totalDinheiro), T(t.aDevolver ? `Falta devolver R$ ${moeda(t.aDevolver)}` : '', E.negrito)],
+    [T('TOTAL', E.negrito), T(''), T(''), T(''), T(''), N(t.insumos, E.totalDinheiro), T(''), N(t.insumosDele, E.totalDinheiro), T(t.aDevolver ? `Falta devolver R$ ${moeda(t.aDevolver)}` : '', E.negrito)],
     [], [T(TEXTO_INSUMOS)],
   ];
   return montarXlsx([
     { nome: nomeDeAba('Cargas'), linhas: cargas, congelar: 2, mesclar: ['A1:K1'], larguras: [11, 14, 18, 18, 18, 10, 12, 10, 15, 9, 14] },
-    { nome: nomeDeAba('Insumos'), linhas: insumos, congelar: 2, mesclar: ['A1:H1'], larguras: [11, 40, 18, 18, 13, 9, 13, 24] },
+    { nome: nomeDeAba('Insumos'), linhas: insumos, congelar: 2, mesclar: ['A1:I1'], larguras: [11, 12, 40, 18, 18, 13, 9, 13, 24] },
   ], `Extrato do produtor - ${produtor} - ${periodo}`);
 }

@@ -178,21 +178,22 @@ function secaoInsumos(x, nome, periodo) {
     <p class="dica px-4 pt-1">${TEXTO_INSUMOS}</p>
     ${x.insumos.length ? `
     <div class="hidden overflow-x-auto pt-2 md:block">
-      <table class="w-full min-w-[48rem] text-sm tabular-nums">
-        <thead class="${cabeca}"><tr>${['Data', 'Insumo', 'Nota', 'Conta', 'Total', '% dele', 'Parte dele', 'Situação'].map((c, i) => th(c, i, 4)).join('')}</tr></thead>
+      <table class="w-full min-w-[54rem] text-sm tabular-nums">
+        <thead class="${cabeca}"><tr>${['Data', 'Vencimento', 'Insumo', 'Nota', 'Conta', 'Total', '% dele', 'Parte dele', 'Situação'].map((c, i) => th(c, i, 5)).join('')}</tr></thead>
         <tbody class="divide-y divide-stone-100 dark:divide-stone-800">${x.insumos.map((l) => `<tr>
           <td class="whitespace-nowrap px-1.5 py-2">${dataCompleta(l.data)}</td>
+          <td class="whitespace-nowrap px-1.5 py-2">${l.vencimento ? dataCompleta(l.vencimento) : '—'}</td>
           <td class="min-w-40 px-1.5 py-2">${esc(textoInsumo(l))}</td>
           <td class="px-1.5 py-2">${esc(l.nota)}</td><td class="px-1.5 py-2">${esc(nomeConta(l.titular_id))}</td>
           <td class="${td}">${moeda(l.total)}</td><td class="${td}">${pct(l.pct_produtor)}</td><td class="${td} font-semibold">${moeda(l.parte)}</td>
           <td class="px-1.5 py-2 text-right">${selo(l.situacao)}</td></tr>`).join('')}</tbody>
-        <tfoot class="${pe}"><tr><td class="px-1.5 py-2" colspan="4">Total</td><td class="${td}">${moeda(t.insumos)}</td><td></td><td class="${td}">${moeda(t.insumosDele)}</td>
+        <tfoot class="${pe}"><tr><td class="px-1.5 py-2" colspan="5">Total</td><td class="${td}">${moeda(t.insumos)}</td><td></td><td class="${td}">${moeda(t.insumosDele)}</td>
           <td class="${td} ${t.aDevolver ? 'text-amber-800 dark:text-amber-300' : ''}">${t.aDevolver ? `Falta ${moeda(t.aDevolver)}` : ''}</td></tr></tfoot>
       </table>
     </div>
     <ul class="grid gap-2 px-4 pb-4 pt-2 md:hidden">${x.insumos.map((l) => `<li class="rounded-xl border border-stone-200 p-3 text-sm dark:border-stone-800">
       <div class="flex items-start justify-between gap-3"><span class="font-medium">${esc(textoInsumo(l))}</span><span class="shrink-0 font-semibold tabular-nums">${brl(l.parte)}</span></div>
-      <p class="mt-0.5 text-stone-600 dark:text-stone-400">${[dataCompleta(l.data), l.nota ? `Nota ${l.nota}` : '', nomeConta(l.titular_id)].filter(Boolean).map(esc).join(' · ')}</p>
+      <p class="mt-0.5 text-stone-600 dark:text-stone-400">${[dataCompleta(l.data), l.vencimento ? `Vence ${dataCompleta(l.vencimento)}` : '', l.nota ? `Nota ${l.nota}` : '', nomeConta(l.titular_id)].filter(Boolean).map(esc).join(' · ')}</p>
       <p class="mt-1 flex flex-wrap items-center gap-2 tabular-nums text-stone-600 dark:text-stone-400">${pct(l.pct_produtor)} de ${brl(l.total)} ${selo(l.situacao)}</p></li>`).join('')}
       <li class="px-1 text-sm font-semibold tabular-nums">Total: parte dele ${brl(t.insumosDele)}${t.aDevolver ? ` · falta devolver ${brl(t.aDevolver)}` : ''}</li></ul>
     <div class="pb-4 max-md:hidden"></div>`

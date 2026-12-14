@@ -119,6 +119,10 @@ async def main():
         ins = pg.locator('[data-insumos-produtor]')
         li = [txt(x) for x in await ins.locator('table tbody tr').all_inner_texts()]
         ok('insumo: total 1.000, 50%, parte 500', len(li) == 1 and all(s in li[0] for s in ['1.000,00', '50%', '500,00']), li)
+        cab_ins = txt(await ins.locator('table thead').inner_text())
+        ok('insumos: coluna Vencimento depois da Data', cab_ins.lower().split()[:2] == ['data', 'vencimento'], cab_ins)
+        venc1 = li[0].split()[1] if li else ''
+        ok('insumo: vencimento é uma data ou "—"', venc1 == '—' or (len(venc1) == 10 and venc1[2] == '/'), li)
         situ1 = li[0] if li else ''
         ok('insumo ainda não devolvido', 'Falta devolver' in situ1 or 'Não lançado no Caixa' in situ1, situ1)
 

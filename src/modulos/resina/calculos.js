@@ -269,16 +269,22 @@ export function extratoDoProdutor({ cargas, itensPorCarga, insumos = [], lancame
     const doc = receber.filter((l) => l.resina_receber_id === entrega);
     const l = doc.find((x) => (x.resina_titular_id || null) === (i.titular_id || null)) || doc[0];
     if (!l) return { estado: 'sem' };
-    return l.pago ? { estado: 'recebido', data: l.data_pagamento || l.vencimento } : { estado: 'pendente', vencimento: l.vencimento };
+    return l.pago ? { estado: 'recebido', data: l.data_pagamento || l.vencimento, vencimento: l.vencimento } : { estado: 'pendente', vencimento: l.vencimento };
   };
+  // vencimento: o do "a receber" dele (quando tem que devolver); sem ele, o da nota (saída no Caixa)
+  const vencimentoDo = (i, situacao) => situacao.vencimento
+    || lancamentos.find((l) => l.tipo === 'saida' && l.resina_entrega_id && l.resina_entrega_id === (i.entrega_id || i.id))?.vencimento || '';
   const linhasInsumos = insumos
     .filter((i) => i.produtor_id === produtorId && noPeriodo(i.data))
-    .map((i) => ({
-      insumo: i, data: i.data, produto_id: i.produto_id, quantidade: i.quantidade || 0, valor_unitario: i.valor_unitario || 0,
-      nota: i.nota || '', obs: i.obs || '', titular_id: i.titular_id || null,
-      total: totalDoInsumo(i), pct_produtor: pctDoProdutor(i), parte: parteDoProdutor(i),
-      situacao: parteDoProdutor(i) ? situacaoDo(i) : { estado: 'nada' },
-    }))
+    .map((i) => {
+      const situacao = parteDoProdutor(i) ? situacaoDo(i) : { estado: 'nada' };
+      return {
+        insumo: i, data: i.data, vencimento: vencimentoDo(i, situacao), produto_id: i.produto_id, quantidade: i.quantidade || 0, valor_unitario: i.valor_unitario || 0,
+        nota: i.nota || '', obs: i.obs || '', titular_id: i.titular_id || null,
+        total: totalDoInsumo(i), pct_produtor: pctDoProdutor(i), parte: parteDoProdutor(i),
+        situacao,
+      };
+    })
     .sort((a, b) => (a.data !== b.data ? (a.data < b.data ? -1 : 1) : String(a.insumo.criado_em || '').localeCompare(String(b.insumo.criado_em || ''))));
 
   const soma = (ls, k) => centavos(ls.reduce((s, l) => s + (l[k] || 0), 0));
