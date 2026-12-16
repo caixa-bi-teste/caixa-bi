@@ -2,12 +2,12 @@
 
 > **Versão de teste (caixa-bi).** Cópia do [Caixa da Família](https://github.com/devthiagoferreira96-hue/caixa) com os painéis de análise
 > (Painel da Resina e Análise do Caixa, no estilo Power BI) e melhorias de interface.
-> **Separada do sistema da empresa de propósito**: é publicada na Cloudflare Pages (endereço `*.pages.dev`), nunca no
-> `github.io` da empresa, então o navegador guarda os dados das duas em lugares diferentes. Além disso, banco, preferências e
-> cache têm nomes próprios (`caixa-familia-bi`, `caixa-bi-…`), e esta versão **recusa backups do sistema da empresa**:
-> só usa os próprios dados e os de exemplo.
+> Endereço: **https://caixa-bi-teste.github.io/caixa-bi/** (publica sozinho a cada envio para a `main` deste repositório).
+> **Separada do sistema da empresa de propósito**: fica na organização `caixa-bi-teste`, com endereço próprio, diferente do
+> `devthiagoferreira96-hue.github.io` da empresa, então o navegador guarda os dados das duas em lugares diferentes. Além disso, banco,
+> preferências e cache têm nomes próprios (`caixa-familia-bi`, `caixa-bi-…`), e esta versão **recusa backups do sistema da empresa**:
+> só usa os próprios dados e os de exemplo. A publicação só roda neste repositório (trava no `deploy.yml`).
 > No primeiro acesso, marque "Começar com dados de exemplo" e "Incluir o exemplo da Resina" para ver os painéis cheios.
-> Publicar: `npm run build` e `npx wrangler pages deploy dist --project-name caixa-bi`. Não há publicação automática.
 
 Sistema para controlar os gastos da família: entradas e saídas do caixa, contas a pagar, cartões de crédito com parcelas, relatórios e pagamentos de funcionários e prestadores. Ele substitui a planilha `NOVO_CAIXA.xlsx`.
 

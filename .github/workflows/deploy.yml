@@ -1,0 +1,46 @@
+# Publica a VERSÃO DE TESTE em https://caixa-bi-teste.github.io/caixa-bi/ (organização separada da conta da empresa:
+# endereço diferente, então o navegador nunca mistura os dados com o sistema da empresa).
+# Roda toda vez que você enviar código para a branch main deste repositório (caixa-bi-teste/caixa-bi).
+# Antes, configure: Settings > Pages > Source: "GitHub Actions"
+# (o site só entrega os arquivos do sistema; os dados ficam no aparelho de quem usa)
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+# trava: só publica quando o repositório é o da organização de teste (nunca na conta da empresa)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'caixa-bi-teste/caixa-bi'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - id: publicar
+        uses: actions/deploy-pages@v4
