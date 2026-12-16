@@ -570,9 +570,13 @@ function ligarEventos(el, ctx, modelo, f, fatos) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.preset) {
-      if (b.dataset.preset === 'personalizado') Object.assign(estado, { de: f.de, ate: f.ate });
+      // clicar de novo no período que já está escolhido tira a escolha: fica sem filtro de período ("Tudo")
+      const ativo = b.getAttribute('aria-pressed') === 'true';
+      if (ativo && b.dataset.preset === 'tudo') return;
+      const novo = ativo ? 'tudo' : b.dataset.preset;
+      if (novo === 'personalizado') Object.assign(estado, { de: f.de, ate: f.ate });
       pilhaVoltar = [];
-      return aplicarFiltro(() => { estado.preset = b.dataset.preset; }, `[data-preset="${b.dataset.preset}"]`)(ctx);
+      return aplicarFiltro(() => { estado.preset = novo; }, `[data-preset="${novo}"]`)(ctx);
     }
     if (b.dataset.abrirFiltro) return janelaFiltro(ctx, modelo, b.dataset.abrirFiltro);
     if (b.dataset.tirar) {
@@ -584,7 +588,11 @@ function ligarEventos(el, ctx, modelo, f, fatos) {
       const antes = JSON.parse(pilhaVoltar.pop());
       return aplicarFiltro(() => Object.assign(estado, antes), pilhaVoltar.length ? '[data-voltar]' : `[data-preset="${antes.preset}"]`)(ctx);
     }
-    if (b.dataset.metrica) return aplicarFiltro(() => { estado.metrica = b.dataset.metrica; }, `[data-metrica="${b.dataset.metrica}"]`)(ctx);
+    if (b.dataset.metrica) {
+      // clicar de novo no indicador escolhido volta para o padrão (Resina em kg)
+      const novo = estado.metrica === b.dataset.metrica ? PADRAO.metrica : b.dataset.metrica;
+      return aplicarFiltro(() => { estado.metrica = novo; }, `[data-metrica="${b.dataset.metrica}"]`)(ctx);
+    }
     if (b.dataset.quebra) return aplicarFiltro(() => { estado.quebra = b.dataset.quebra; }, `[data-quebra="${b.dataset.quebra}"]`)(ctx);
     if (b.dataset.ordenar) {
       const col = b.dataset.ordenar;

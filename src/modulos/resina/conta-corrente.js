@@ -207,7 +207,8 @@ export default {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.tipoLinha !== undefined) {
-        filtro.tipo = b.dataset.tipoLinha;
+        // clicar de novo no tipo escolhido tira o filtro (volta para Tudo)
+        filtro.tipo = filtro.tipo === b.dataset.tipoLinha ? '' : b.dataset.tipoLinha;
         await ctx.atualizar();
         el.querySelector(`[data-tipo-linha="${filtro.tipo}"]`)?.focus({ preventScroll: true });
       } else if (b.dataset.filtrarPeriodo !== undefined) {

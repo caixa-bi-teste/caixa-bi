@@ -10,6 +10,7 @@ export default {
     <p><strong>Filtros no topo</strong>: escolha o período (safra, mês, 12 meses, ou as datas que quiser) e, se precisar, só alguns produtores, fazendas, contas, motoristas, caminhões ou destinos. Os filtros valem para todos os números e gráficos ao mesmo tempo.</p>
     <p><strong>Indicadores</strong>: cada quadro mostra o total e quanto subiu ou caiu em relação ao mesmo período do ano anterior. Toque num quadro para ver aquele número nos gráficos.</p>
     <p><strong>Gráficos que filtram</strong>: toque num produtor, numa fazenda ou num mês para filtrar ou abrir só aquele pedaço. O botão <strong>Voltar</strong> desfaz.</p>
+    <p><strong>Tocar de novo</strong> num filtro que está escolhido tira a escolha (no período, volta para <strong>Tudo</strong>).</p>
     <p><strong>Tabela de análise</strong>: escolha como separar as linhas (produtor, fazenda, mês, safra...), ordene por qualquer coluna e baixe em planilha.</p>
     <p>Em <strong>Como cada número é calculado</strong> estão as fórmulas de cada indicador.</p>`,
   async render(el, ctx) {

@@ -88,7 +88,8 @@ export default {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.produtor !== undefined) {
-        filtroCargas.produtor = b.dataset.produtor;
+        // clicar de novo no produtor escolhido tira o filtro (volta para Todos)
+        filtroCargas.produtor = filtroCargas.produtor === b.dataset.produtor ? '' : b.dataset.produtor;
         el.querySelectorAll('[data-produtor]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.produtor === filtroCargas.produtor)));
         desenharLista();
       } else if (b.dataset.limparBusca !== undefined) {
