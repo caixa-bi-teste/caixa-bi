@@ -11,7 +11,7 @@ import { todasAsCargas, insumosEntre } from './dados.js';
 import { nomeProduto, quantidade } from './insumos.js';
 import { extratoDoProdutor, codigoCarga } from './calculos.js';
 import { gerarPdfProdutor, gerarExcelProdutor, textoSituacao, TEXTO_CARGAS, TEXTO_INSUMOS } from './exportar-produtor.js';
-import { numero, quadro, nomeProdutor, titular, seDesligado } from './comum.js';
+import { numero, quadro, nomeProdutor, titular, bolinha, seDesligado } from './comum.js';
 
 /** Produtor e período escolhidos. A Conta corrente preenche ao abrir esta tela pelo botão dela. */
 export const filtroProdutor = { produtor: '', de: '', ate: '', periodoMes: '' };
@@ -89,7 +89,7 @@ export default {
         </fieldset>
         <p class="text-sm text-stone-600 dark:text-stone-400">O lado do produtor, para mandar a ele: a parte dele nas cargas e os insumos, de todas as contas. Não mexe no Caixa nem na Conta corrente.</p>
       </section>
-      ${!x ? `<div class="card">${estadoVazio('Escolha o produtor', 'Escolha o produtor acima para ver as cargas e os insumos dele no período.')}</div>` : `
+      ${!x ? escolherProdutor(produtores, cargas, itensPorCarga, insumos, periodo, textoPeriodo) : `
       <div class="grid grid-cols-2 gap-2 lg:grid-cols-4" data-resumo-produtor>
         ${quadro('Cargas', `${x.total.cargas}`, `<p class="text-xs text-stone-600 dark:text-stone-400">${numero(x.total.kg, 2)} kg · ${numero(x.total.tbs, 1)} Tbs</p>`)}
         ${quadro('Total da resina', brl(x.total.valor), '<p class="text-xs text-stone-600 dark:text-stone-400">kg × R$ do kg</p>')}
@@ -116,6 +116,7 @@ export default {
     el.onclick = async (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.escolher) { filtroProdutor.produtor = b.dataset.escolher; await ctx.atualizar(); el.querySelector('#ep-produtor')?.focus(); return; }
       if (b.dataset.filtrarPeriodo !== undefined) filtrarPeriodo();
       else if (b.dataset.mesInteiro !== undefined) { filtroProdutor.de = ''; filtroProdutor.ate = ''; ctx.atualizar(); }
       else if (x && (b.dataset.exportar !== undefined || b.dataset.exportarPdf !== undefined)) {
@@ -198,5 +199,26 @@ function secaoInsumos(x, nome, periodo) {
       <li class="px-1 text-sm font-semibold tabular-nums">Total: parte dele ${brl(t.insumosDele)}${t.aDevolver ? ` · falta devolver ${brl(t.aDevolver)}` : ''}</li></ul>
     <div class="pb-4 max-md:hidden"></div>`
     : `<p class="px-4 pb-4 pt-2 text-sm text-stone-600 dark:text-stone-400">Nenhum insumo de ${nome} no período.</p>`}
+  </section>`;
+}
+
+/** Sem produtor escolhido: um cartão por produtor, com o resumo dele no período (toque para abrir o extrato) */
+function escolherProdutor(produtores, cargas, itensPorCarga, insumos, periodo, textoPeriodo) {
+  const lancamentos = local.tabelas().lancamentos || [];
+  const resumos = produtores.map((p) => ({ p, t: extratoDoProdutor({ cargas, itensPorCarga, insumos, lancamentos, produtorId: p.id, de: periodo.de, ate: periodo.ate }).total }))
+    .sort((a, b) => b.t.kg - a.t.kg || a.p.nome.localeCompare(b.p.nome, 'pt-BR'));
+  return `<section class="card" aria-labelledby="t-escolher">
+    <h2 id="t-escolher" class="font-semibold">Escolha o produtor</h2>
+    <p class="text-sm text-stone-600 dark:text-stone-400">Resumo de cada um em ${esc(textoPeriodo.toLowerCase())}. Toque para abrir o extrato.</p>
+    <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${resumos.map(({ p, t }) => `<li>
+      <button type="button" class="flex w-full cursor-pointer flex-col gap-1 rounded-xl border border-stone-200 p-3 text-left transition hover:border-brand-400 hover:bg-brand-50/50 dark:border-stone-800 dark:hover:bg-stone-800" data-escolher="${esc(p.id)}">
+        <span class="flex items-center gap-2 font-semibold">${bolinha(p.cor || '#9CA3AF')}<span class="truncate">${esc(p.nome)}</span>${p.ativo === false ? '<span class="selo selo-neutro">fora de uso</span>' : ''}</span>
+        ${t.cargas ? `<span class="text-sm tabular-nums text-stone-600 dark:text-stone-400">${t.cargas} ${t.cargas === 1 ? 'carga' : 'cargas'} · ${numero(t.kg)} kg</span>
+        <span class="text-sm tabular-nums">Parte dele <strong>${brl(t.parte)}</strong></span>` : ''}
+        ${t.insumos ? `<span class="text-sm tabular-nums ${t.cargas ? 'text-stone-600 dark:text-stone-400' : ''}">${t.cargas ? '' : 'Sem cargas · '}Insumos dele ${brl(t.insumosDele)}</span>` : ''}
+        ${t.cargas || t.insumos ? `
+        ${t.aDevolver ? `<span class="selo selo-aberto w-fit">Falta devolver ${brl(t.aDevolver)}</span>` : ''}`
+        : '<span class="text-sm text-stone-500 dark:text-stone-400">Nada no período</span>'}
+      </button></li>`).join('')}</ul>
   </section>`;
 }

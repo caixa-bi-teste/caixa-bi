@@ -5,6 +5,7 @@
 import { faturaDe, dividirParcelas } from './faturas.js';
 import { somarDias, toISO, hoje } from './format.js';
 import { criarConsultas, tabelasVazias } from './consulta-local.js';
+import { exemplosResina } from '../modulos/resina/exemplo-resina.js';
 
 /** Categorias da planilha que não são de saída */
 export const TIPO_PADRAO = {
@@ -16,7 +17,7 @@ export const TIPO_PADRAO = {
 };
 
 /** Retorna as tabelas prontas para começar a usar */
-export function dadosIniciais({ comExemplo = false } = {}) {
+export function dadosIniciais({ comExemplo = false, comResina = false } = {}) {
   const banco = { tabelas: tabelasVazias() };
   const consultar = criarConsultas(banco);
   const inserir = (tabela, obj) => consultar(tabela).insert(obj).executar().data[0];
@@ -45,7 +46,10 @@ export function dadosIniciais({ comExemplo = false } = {}) {
     ['Assinatura Canais', 'Serviços', false], ['Segurança', 'Serviços', false], ['Telefone', 'Serviços', false],
   ].forEach(([nome, grupo, no_grafico]) => (cat[nome] = inserir('categorias', { nome, grupo, no_grafico, tipo: TIPO_PADRAO[nome] || 'saida' }).id));
 
-  if (comExemplo) exemplos(inserir, { contas, cartoes, cat });
+  if (comExemplo) {
+    exemplos(inserir, { contas, cartoes, cat });
+    if (comResina) exemplosResina(inserir); // opcional: os testes antigos contam com a Resina vazia
+  }
   return banco.tabelas;
 }
 
@@ -106,5 +110,37 @@ function exemplos(inserir, { contas, cartoes, cat }) {
       tipo: 'entrada', valor: 7000 + m * 250, descricao: 'Venda', categoria_id: cat.Venda, conta_id: contas['Conta corrente'],
       vencimento: toISO(d), pago: true,
     });
+  });
+
+  // Histórico mais antigo (6 a 24 meses atrás), para a Análise comparar com o ano anterior.
+  // As entradas somam exatamente os gastos desse histórico: o saldo das contas não muda.
+  let semente = 7;
+  const sorteio = () => ((semente = (semente * 16807) % 2147483647) - 1) / 2147483646;
+  const SAZONAL = [1.12, 0.95, 1.0, 0.97, 1.02, 1.05, 1.1, 0.98, 1.0, 1.04, 1.08, 1.25];
+  const CASA = [['Alimentação/Produtos Limpeza', 0.32], ['Despesas Fixas Casa', 0.27], ['Veículo', 0.13], ['Restaurantes/Padarias', 0.1], ['Lazer', 0.07], ['Saúde/Farmácia', 0.06], ['Roupas', 0.05]];
+  let gastoTotal = 0, entradaTotal = 0;
+  const vendas = [];
+  for (let m = 24; m >= 6; m--) {
+    const d = new Date(base.getFullYear(), base.getMonth() - m, 1);
+    const ano = d.getFullYear(), mes = d.getMonth();
+    const total = Math.round(2700 * SAZONAL[mes] * (0.9 + sorteio() * 0.2) * (1 + (24 - m) * 0.006));
+    const dia = (n) => toISO(new Date(ano, mes, Math.min(n, 28)));
+    CASA.forEach(([c, peso], i) => {
+      const valor = Math.round(total * peso * (0.85 + sorteio() * 0.3) * 100) / 100;
+      gastoTotal += valor;
+      inserir('lancamentos', { tipo: 'saida', valor, descricao: c, categoria_id: cat[c], conta_id: contas['Conta corrente'], vencimento: dia(4 + i * 3), pago: true }); // mesma conta das vendas: o saldo de cada conta fica igual
+    });
+    const fazenda = Math.round((900 + sorteio() * 1400) * (mes >= 9 || mes <= 2 ? 1.3 : 0.8) * 100) / 100;
+    gastoTotal += fazenda;
+    inserir('lancamentos', { tipo: 'saida', valor: fazenda, descricao: 'Insumos e peças', categoria_id: cat[sorteio() < 0.5 ? 'Insumos Fazenda' : 'Despesas Fazenda'], conta_id: contas['Conta corrente'], vencimento: dia(15), pago: true });
+    vendas.push(dia(20)); // a venda do mês entra depois, quando o total for conhecido
+  }
+  // divide o total entre as vendas (umas maiores que as outras), fechando no centavo
+  const pesos = vendas.map(() => 0.7 + sorteio() * 0.6);
+  const somaPesos = pesos.reduce((a, b) => a + b, 0);
+  vendas.forEach((vencimento, i) => {
+    const valor = i === vendas.length - 1 ? Math.round((gastoTotal - entradaTotal) * 100) / 100 : Math.round((gastoTotal * pesos[i] / somaPesos) * 100) / 100;
+    entradaTotal += valor;
+    inserir('lancamentos', { tipo: 'entrada', valor, descricao: 'Venda', categoria_id: cat.Venda, conta_id: contas['Conta corrente'], vencimento, pago: true });
   });
 }

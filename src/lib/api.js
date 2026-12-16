@@ -368,10 +368,16 @@ export const pagamentosDeFatura = async (mes = store.mes) =>
   ok(await local.from('lancamentos').select('*').eq('fatura_mes', mesISO(mes)));
 
 // ---------- Backup
+/**
+ * Identificação dos arquivos desta versão. A versão de teste (caixa-bi) tem a sua própria e RECUSA os backups
+ * do sistema da empresa (app 'caixa-familia'): os dados da empresa não entram aqui, só os de exemplo.
+ */
+export const APP_ID = 'caixa-familia-bi';
+const APP_EMPRESA = 'caixa-familia';
 /** Monta o conteúdo do arquivo de backup (todos os dados, sem a senha) */
 export function conteudoBackup() {
   return {
-    app: 'caixa-familia',
+    app: APP_ID,
     versao: 1,
     exportado_em: new Date().toISOString(),
     usuario: local.usuario,
@@ -383,7 +389,10 @@ export function conteudoBackup() {
 export function lerBackup(textoDoArquivo) {
   let dados;
   try { dados = JSON.parse(textoDoArquivo); } catch { throw new Error('Esse arquivo não é um backup do Caixa da Família.'); }
-  if (dados?.app !== 'caixa-familia' || !dados.tabelas || typeof dados.tabelas !== 'object' || Array.isArray(dados.tabelas)) {
+  if (dados?.app === APP_EMPRESA) {
+    throw new Error('Este arquivo é do sistema da empresa. A versão de teste não aceita esses dados, para não misturar: use os dados de exemplo.');
+  }
+  if (dados?.app !== APP_ID || !dados.tabelas || typeof dados.tabelas !== 'object' || Array.isArray(dados.tabelas)) {
     throw new Error('Esse arquivo não é um backup do Caixa da Família.');
   }
   for (const t of local.TABELAS) {

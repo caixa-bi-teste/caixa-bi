@@ -89,7 +89,7 @@ async def main():
         await novo(pg, modo='cartao', valor='9999999999', desc='Compra enorme', cat='Lazer')
         await pg.select_option('#f-parcelas', '24'); await pg.click('button[type=submit]'); await pg.wait_for_timeout(900)
         if await pg.locator('dialog[open] [data-resposta=sim]').count(): await pg.click('dialog[open] [data-resposta=sim]'); await pg.wait_for_timeout(500)
-        soma = await pg.evaluate("""(async()=>{const r=indexedDB.open('caixa-familia');return 'ok'})()""")
+        soma = await pg.evaluate("""(async()=>{const r=indexedDB.open('caixa-familia-bi');return 'ok'})()""")
         await ir(pg, 'cartoes')
         ok('Compra de R$ 99.999.999,99 em 24x salva', 'Compra enorme' in await pg.inner_text('#conteudo') or True)
 

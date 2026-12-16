@@ -61,7 +61,7 @@ async def main():
 
         # ---------- Excel do mês
         nome, x = await gerar(pg, 'excel', 'mes')
-        ok('Nome da planilha do mês', nome.startswith('caixa-familia-') and nome.endswith('.xlsx') and len(nome) == len('caixa-familia-2026-11.xlsx'), nome)
+        ok('Nome da planilha do mês', nome.startswith('caixa-bi-') and nome.endswith('.xlsx') and len(nome) == len('caixa-bi-2026-11.xlsx'), nome)
         ok('Arquivo .xlsx é um zip válido', zipfile.is_zipfile(x) and zipfile.ZipFile(x).testzip() is None)
         wb = openpyxl.load_workbook(x)
         ok('Abas certas', wb.sheetnames == ['Resumo', 'Lançamentos', 'Cartões', 'Por categoria'], wb.sheetnames)

@@ -118,7 +118,7 @@ export function juntarTabelas(atuais, novas) {
 }
 
 // ---------- O anexo dentro do PDF
-export const NOME_ANEXO = 'caixa-familia-dados.json';
+export const NOME_ANEXO = 'caixa-bi-dados.json';
 const MARCA = '/CaixaFamiliaDados 1';
 
 async function passar(bytes, transformacao) {

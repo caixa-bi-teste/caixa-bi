@@ -8,7 +8,7 @@ def ok(n,c,x=''): R.append(('PASS' if c else 'FALHA',n,x))
 async def toasts(pg): return await pg.locator('#toasts').inner_text()
 async def ir(pg,r): await pg.goto(U+'#'+r); await pg.wait_for_timeout(600)
 async def abrir_ajustes(pg): await ir(pg,'ajustes'); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-LER_IDB="""(chave)=>new Promise(r=>{const q=indexedDB.open('caixa-familia',1);q.onsuccess=()=>{const g=q.result.transaction('chaves').objectStore('chaves').get(chave);g.onsuccess=()=>{const v=g.result; if(!v) return r(null);
+LER_IDB="""(chave)=>new Promise(r=>{const q=indexedDB.open('caixa-familia-bi',1);q.onsuccess=()=>{const g=q.result.transaction('chaves').objectStore('chaves').get(chave);g.onsuccess=()=>{const v=g.result; if(!v) return r(null);
   const bytes=v.dados?new Uint8Array(v.dados):null; const texto=bytes?new TextDecoder('utf-8',{fatal:false}).decode(bytes):'';
   r({chaves:Object.keys(v), tamanho:bytes?bytes.length:0, temTextoClaro:/Espécie|Nubank|Padaria/.test(texto)+'', usuario:v.usuario||null, temSenha: JSON.stringify(v).includes('""" + SENHA + """')})}}})"""
 async def main():
@@ -81,8 +81,8 @@ async def main():
         async with pg.expect_download() as dinfo: await pg.click('dialog[open] [data-gerar]')
         dw=await dinfo.value; caminho='/tmp/qa/backup_teste.json'; await dw.save_as(caminho)
         bk=json.load(open(caminho))
-        ok('Backup baixado com nome e data', dw.suggested_filename.startswith('caixa-familia-backup-') and dw.suggested_filename.endswith('.json'), dw.suggested_filename)
-        ok('Backup contém os dados', bk['app']=='caixa-familia' and any(l['descricao']=='Padaria' for l in bk['tabelas']['lancamentos']))
+        ok('Backup baixado com nome e data', dw.suggested_filename.startswith('caixa-bi-backup-') and dw.suggested_filename.endswith('.json'), dw.suggested_filename)
+        ok('Backup contém os dados', bk['app']=='caixa-familia-bi' and any(l['descricao']=='Padaria' for l in bk['tabelas']['lancamentos']))
         ok('Backup não contém a senha', 'novaSenha9' not in open(caminho).read())
         await pg.wait_for_timeout(500); await abrir_ajustes(pg)
         ok('Ajustes mostra data do último backup', 'Último backup:' in await pg.inner_text('#conteudo'))

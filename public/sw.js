@@ -5,7 +5,7 @@
 // Ao publicar uma versão nova, ela é baixada em segundo plano e usada na
 // próxima vez que o sistema for aberto.
 // =====================================================================
-const CACHE = 'caixa-v2';
+const CACHE = 'caixa-bi-v1'; // versão de teste: o prefixo caixa-bi- separa do cache do sistema da empresa
 const BASICOS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -19,12 +19,27 @@ self.addEventListener('install', (e) => {
       .map((m) => m[1])
       .filter((u) => !/^https?:/.test(u));
     await cache.addAll(arquivos);
+    // e as partes carregadas só quando a tela abre (Painel, importações): os nomes estão dentro do JS principal
+    // (e as que essas partes usam: o ECharts fica num arquivo próprio, usado pelo Painel e pela Conta corrente)
+    const jaTem = new Set(arquivos.map((x) => new URL(x, self.location.href).href));
+    const fila = [...jaTem].filter((u) => u.endsWith('.js'));
+    const extras = [];
+    while (fila.length) {
+      const u = fila.shift();
+      const js = await (await fetch(u, { cache: 'no-store' })).text();
+      for (const m of js.matchAll(/["'`]\.\/([\w.-]+\.js)["'`]/g)) {
+        const novo = new URL(m[1], u).href;
+        if (jaTem.has(novo) || m[1] === 'sw.js') continue; // o próprio service worker não é uma parte do app
+        jaTem.add(novo); extras.push(novo); fila.push(novo);
+      }
+    }
+    await cache.addAll(extras);
   })());
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((nomes) => Promise.all(nomes.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+    caches.keys().then((nomes) => Promise.all(nomes.filter((n) => n.startsWith('caixa-bi-') && n !== CACHE).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });

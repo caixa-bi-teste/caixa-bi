@@ -1,6 +1,6 @@
 {
-  "name": "Caixa da Família",
-  "short_name": "Caixa",
+  "name": "Caixa BI (teste)",
+  "short_name": "Caixa BI",
   "description": "Controle de gastos, contas e cartões da família",
   "lang": "pt-BR",
   "start_url": "./",

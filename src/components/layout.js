@@ -10,10 +10,12 @@ const MENU = [
   ['extrato', 'Extrato', 'extrato'],
   ['cartoes', 'Cartões', 'cartao'],
   ['relatorio', 'Relatório', 'relatorio'],
+  ['analise', 'Análise', 'relatorio'],
   ['ajustes', 'Ajustes', 'ajustes'],
   ['ajuda', 'Como usar', 'ajuda'],
 ];
 const MENU_RESINA = [
+  ['painel', 'Painel', 'relatorio'],
   ['resina', 'Produção', 'tambor'],
   ['cargas', 'Cargas', 'caminhao'],
   ['insumos', 'Insumos', 'insumo'],
@@ -26,10 +28,10 @@ const MENU_RESINA = [
 // Seletor de módulo: Caixa da família, Produção da resina e Cargas da resina
 const MODULOS = [
   ['caixa', 'inicio', 'Caixa familiar', 'inicio'],
-  ['producao', 'resina', 'Produção resina', 'tambor'],
+  ['producao', 'painel', 'Produção resina', 'tambor'],
   ['carga', 'cargas', 'Carga resina', 'caminhao'],
 ];
-const ROTAS_RESINA = { resina: 'producao', 'resina-cadastros': 'producao', cargas: 'carga', carga: 'carga', 'conta-corrente': 'carga', 'extrato-produtor': 'carga', insumos: 'producao' };
+const ROTAS_RESINA = { painel: 'producao', resina: 'producao', 'resina-cadastros': 'producao', cargas: 'carga', carga: 'carga', 'conta-corrente': 'carga', 'extrato-produtor': 'carga', insumos: 'producao' };
 let moduloAtual = 'caixa', seletorAtual = 'caixa';
 
 const seletorModulos = (classe) => `
@@ -45,7 +47,7 @@ export function montarLayout() {
     <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-stone-200 bg-cartao p-4 lg:flex dark:border-stone-800 dark:bg-stone-900">
       <div class="flex items-center gap-3 px-2 pb-6">
         <span class="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-bold text-white" aria-hidden="true">R$</span>
-        <div class="min-w-0"><p class="font-bold">Caixa da Família</p><p class="truncate text-sm text-stone-600 dark:text-stone-400" data-saudacao>Olá, ${esc(store.usuario)}</p></div>
+        <div class="min-w-0"><p class="flex items-center gap-1.5 font-bold">Caixa da Família <span class="selo selo-aberto" title="Versão de teste: dados separados do sistema da empresa">TESTE</span></p><p class="truncate text-sm text-stone-600 dark:text-stone-400" data-saudacao>Olá, ${esc(store.usuario)}</p></div>
       </div>
       ${seletorModulos('mb-4 hidden')}
       <a href="#novo" data-nav="novo" data-menu="caixa" data-anima class="btn-primario mb-4 w-full">${iconeAnimado('mais')} Novo lançamento</a>
@@ -60,6 +62,7 @@ export function montarLayout() {
     <div class="lg:pl-64">
       <header class="sticky top-0 z-20 border-b border-transparent bg-fundo/90 pt-[env(safe-area-inset-top)] backdrop-blur dark:bg-stone-950/90">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3 lg:px-8 lg:py-5">
+          <span class="selo selo-aberto lg:hidden" title="Versão de teste: dados separados do sistema da empresa">TESTE</span>
           <h1 id="titulo-pagina" tabindex="-1" class="min-w-0 flex-1 truncate text-xl font-bold outline-none lg:text-2xl"></h1>
           <div id="seletor-mes" class="order-last w-full sm:order-none sm:w-auto"></div>
           <button type="button" id="btn-ajuda" data-anima class="btn-icone" aria-label="Ajuda desta tela" title="Ajuda desta tela">${iconeAnimado('ajuda')}</button>
@@ -80,7 +83,7 @@ export function montarLayout() {
         ${navBaixo('relatorio', 'Relatório', 'relatorio')}
       </ul>
       <ul class="mx-auto hidden max-w-lg grid-cols-5 items-end" data-menu="resina">
-        ${navBaixo('resina', 'Produção', 'tambor')}
+        ${navBaixo('painel', 'Painel', 'relatorio')}
         ${navBaixo('cargas', 'Cargas', 'caminhao')}
         ${botaoMais('carga', 'Nova carga')}
         ${navBaixo('conta-corrente', 'Conta', 'extrato')}

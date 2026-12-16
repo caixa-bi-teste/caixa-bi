@@ -1,5 +1,5 @@
 // Preferências de aparência (ficam salvas só neste aparelho)
-const CHAVE = 'caixa-preferencias';
+const CHAVE = 'caixa-bi-preferencias'; // separado do sistema da empresa
 import { aplicarTema, coresDasPreferencias, PALETA_PADRAO } from './temas.js';
 
 const padrao = { tema: 'auto', textoGrande: false, animacoes: true, tourVisto: false, paleta: PALETA_PADRAO, cores: null };

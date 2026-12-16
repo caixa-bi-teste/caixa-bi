@@ -28,10 +28,10 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await preparar(pg,U,exemplo=True); await pular_tour(pg)
             for paleta in ['verde','navy','cobre']:
-                await pg.evaluate(f"localStorage.setItem('caixa-preferencias', JSON.stringify({{tema:'{modo}',tourVisto:true,paleta:'{paleta}'}}))"); await entrar(pg)
+                await pg.evaluate(f"localStorage.setItem('caixa-bi-preferencias', JSON.stringify({{tema:'{modo}',tourVisto:true,paleta:'{paleta}'}}))"); await entrar(pg)
                 await contraste(pg, f'{paleta} ({modo})')
             for nome,cores in RUINS.items():
-                await pg.evaluate(f"localStorage.setItem('caixa-preferencias', JSON.stringify({{tema:'{modo}',tourVisto:true,paleta:'personalizada',cores:{json.dumps(cores)}}}))"); await entrar(pg)
+                await pg.evaluate(f"localStorage.setItem('caixa-bi-preferencias', JSON.stringify({{tema:'{modo}',tourVisto:true,paleta:'personalizada',cores:{json.dumps(cores)}}}))"); await entrar(pg)
                 await contraste(pg, f'personalizado {nome} ({modo})')
             ok(f'Sem erros JS ({modo})', not errs, errs[:2])
             await pg.context.close()

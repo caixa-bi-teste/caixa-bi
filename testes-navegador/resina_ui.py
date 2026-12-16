@@ -10,7 +10,7 @@ N60 = ('Manutençãodoequipamentodeirrigaçãodafazendasantaluziaregiãonorte' *
 
 async def preparar_resina(pg):
     await preparar(pg, U, exemplo=True); await pular_tour(pg)
-    await pg.evaluate("localStorage.setItem('caixa-preferencias', JSON.stringify({...JSON.parse(localStorage.getItem('caixa-preferencias')||'{}'), resina:true, tourVisto:true}))")
+    await pg.evaluate("localStorage.setItem('caixa-bi-preferencias', JSON.stringify({...JSON.parse(localStorage.getItem('caixa-bi-preferencias')||'{}'), resina:true, tourVisto:true}))")
     await pg.evaluate("location.hash='#ajustes'"); await pg.wait_for_timeout(600)
     async with pg.expect_file_chooser() as fc: await pg.click('[data-restaurar]')
     await (await fc.value).set_files('/tmp/qa/resina_backup.json'); await pg.wait_for_timeout(700)

@@ -73,6 +73,20 @@ export default {
       </div>
       <div data-outras aria-live="polite"></div>
     </div>
+    ${(() => {
+      // resumo de todos os cartões: a fatura do mês, quanto falta pagar e o que já está comprometido com parcelas
+      const totalMes = cartoes.reduce((t, c) => t + totalDoCartao(doMes, c.id), 0);
+      const falta = cartoes.reduce((t, c) => t + situacaoFatura(totalDoCartao(doMes, c.id), pagamentosDo(c.id)).falta, 0);
+      const chaves = proximos.map((m) => mesISO(m));
+      const comprometido = parcelas.filter((p) => chaves.includes(p.fatura_mes)).reduce((t, p) => t + p.valor, 0);
+      const caixa = (rotulo, valor, nota, classe = '') => `<div class="rounded-2xl border border-stone-200 bg-cartao p-3 dark:border-stone-800 dark:bg-stone-900">
+        <p class="text-sm text-stone-600 dark:text-stone-400">${rotulo}</p><p class="text-lg font-bold tabular-nums ${classe}">${brl(valor)}</p><p class="text-xs text-stone-600 dark:text-stone-400">${nota}</p></div>`;
+      return cartoes.length > 1 || comprometido ? `<div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 animate-entrar" data-resumo-cartoes>
+        ${caixa(`Faturas de ${esc(nomeMes(store.mes).toLowerCase())}`, totalMes, `${cartoes.length} ${cartoes.length === 1 ? 'cartão' : 'cartões'} somados`)}
+        ${caixa('Falta pagar', falta, falta > 0.004 ? 'destas faturas' : 'tudo pago', falta > 0.004 ? 'valor-saida' : '')}
+        <div class="col-span-2 sm:col-span-1">${caixa('Próximos 3 meses', comprometido, `já comprometido em parcelas (${proximos.map((m) => nomeMesCurto(m)).join(', ')})`)}</div>
+      </div>` : '';
+    })()}
     <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3 animate-entrar">
       ${cartoes.map((c) => {
         const itens = doMes.filter((p) => p.compra.cartao_id === c.id);

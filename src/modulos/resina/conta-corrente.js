@@ -20,7 +20,9 @@ import { TIPOS_MOVIMENTO } from './tabelas.js';
 import { numero, media, pct, quadro, bolinha, nomeProdutor, corProdutor, titular, nomeTitular, seDesligado } from './comum.js';
 
 const SEM_CONTA = 'sem';
-const filtro = { conta: null, produtor: '', de: '', ate: '', periodoMes: '' }; // conta e produtor continuam ao trocar de mês
+const filtro = { conta: null, produtor: '', de: '', ate: '', periodoMes: '', tipo: '' };
+/** Botões "Mostrar só" do movimento */
+const TIPOS_LINHA = [['', 'Tudo'], ['carga', 'Cargas'], ['insumo', 'Insumos'], ['movimento', 'Recebimentos']]; // conta e produtor continuam ao trocar de mês
 const dataValida = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d >= '2000-01-01' && d <= '2100-12-31';
 /** Último dia do mês de uma data "AAAA-MM-DD" */
 const fimDoMes = (iso) => { const [a, m] = iso.split('-').map(Number); return `${iso.slice(0, 8)}${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`; };
@@ -101,6 +103,9 @@ export default {
     // textos que mudam quando há um período escolhido
     const textoPeriodo = periodo.escolhido ? `${dataCompleta(periodo.de)} a ${dataCompleta(periodo.ate)}` : nomeMes(store.mes);
     const doPeriodo = periodo.escolhido ? 'do período' : `de ${mes.split(' ')[0]}`;
+    if (filtro.tipo && !ext.linhas.some((l) => l.tipo === filtro.tipo)) filtro.tipo = '';
+    const visiveis = filtro.tipo ? ext.linhas.filter((l) => l.tipo === filtro.tipo) : ext.linhas;
+    const somaVisivel = (k) => Math.round(visiveis.reduce((t, l) => t + (l[k] || 0), 0) * 100) / 100;
 
     el.innerHTML = `<div class="grid gap-4 animate-entrar">
       ${aviso}
@@ -112,10 +117,10 @@ export default {
           <div class="w-full sm:w-64"><label class="rotulo text-xs" for="cc-produtor">Produtor</label>
             <select id="cc-produtor" class="campo" data-produtor><option value="">Todos os produtores</option>${produtoresDaConta.map((id) =>
               `<option value="${id}" ${id === filtro.produtor ? 'selected' : ''}>${esc(nomeProdutor(id))}</option>`).join('')}</select></div>
-          <span class="flex-1"></span>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-neutro" data-extrato-produtor>${icone('relatorio')} Extrato do produtor</button>
+          <span class="flex-1 max-sm:hidden"></span>
+          <div class="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0" role="group" aria-label="Ações">
             ${filtro.conta && filtro.conta !== SEM_CONTA ? `<button type="button" class="btn-primario" data-lancar>${icone('mais')} Lançar recebimento</button>` : ''}
+            <button type="button" class="btn-neutro" data-extrato-produtor>${icone('relatorio')} Extrato do produtor</button>
             <button type="button" class="btn-sec" data-exportar ${filtro.conta ? '' : 'disabled'}>${icone('planilha')} Exportar Excel</button>
             <button type="button" class="btn-sec" data-exportar-pdf ${filtro.conta ? '' : 'disabled'}>${icone('documento')} Exportar PDF</button>
             <button type="button" class="btn-neutro" data-importar>${icone('enviar')} Importar planilha</button>
@@ -141,10 +146,25 @@ export default {
         ${quadro(periodo.escolhido ? 'Saldo no fim do período' : 'Saldo no fim do mês', `<span class="${corSaldo(ext.saldoFinal)}">${brl(Math.abs(ext.saldoFinal))}</span>`, `<p class="text-xs font-semibold ${corSaldo(ext.saldoFinal)}">${situacao(ext.saldoFinal)}</p>`)}
       </div>
 
+      ${ext.linhas.length > 1 ? `<section class="card" aria-labelledby="t-saldo">
+        <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="t-saldo" class="font-semibold">Quanto falta receber, dia a dia</h2>
+          <p class="text-sm text-stone-600 dark:text-stone-400">${esc(periodo.escolhido ? textoPeriodo : nomeMes(store.mes))}</p>
+        </div>
+        <p class="text-sm text-stone-600 dark:text-stone-400">Sobe com cada carga e insumo; desce com cada recebimento. Abaixo de zero, recebeu a mais.</p>
+        <div data-grafico-saldo class="mt-2 h-56 w-full" role="img" aria-label="Falta receber: começou em ${brl(-ext.saldoAnterior)} e terminou em ${brl(-ext.saldoFinal)}"></div>
+      </section>` : ''}
+
       ${secaoCargas(cargasPer, filtro.produtor, periodo.escolhido ? textoPeriodo : mes, avisoCargas)}
 
       <section class="card p-0" aria-labelledby="t-extrato">
-        <h2 id="t-extrato" class="card-titulo px-4 pt-4">Movimento de ${esc(periodo.escolhido ? textoPeriodo : mes)} <span class="text-sm font-normal text-stone-600 dark:text-stone-400">· valores em R$</span></h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
+          <h2 id="t-extrato" class="card-titulo mb-0">Movimento de ${esc(periodo.escolhido ? textoPeriodo : mes)} <span class="text-sm font-normal text-stone-600 dark:text-stone-400">· valores em R$</span></h2>
+          ${ext.linhas.length ? `<div class="flex flex-wrap gap-1.5" role="group" aria-label="Mostrar só">${TIPOS_LINHA.map(([v, t]) => {
+            const n = v ? ext.linhas.filter((l) => l.tipo === v).length : ext.linhas.length;
+            return n || !v ? `<button type="button" class="chip" data-tipo-linha="${v}" aria-pressed="${filtro.tipo === v}">${t} <span class="text-xs opacity-75">${n}</span></button>` : '';
+          }).join('')}</div>` : ''}
+        </div>
         ${ext.linhas.length ? `
         <div class="hidden overflow-x-auto md:block">
           <table class="w-full min-w-[52rem] text-sm tabular-nums">
@@ -154,17 +174,20 @@ export default {
             </thead>
             <tbody class="divide-y divide-stone-100 dark:divide-stone-800">
               <tr class="bg-stone-50/60 dark:bg-stone-800/30"><td class="px-1.5 py-2">${dataCompleta(periodo.de)}</td><td class="px-1.5 py-2 font-semibold" colspan="10">Saldo anterior</td><td class="whitespace-nowrap px-1.5 py-2 text-right font-semibold ${corSaldo(ext.saldoAnterior)}">${moeda(ext.saldoAnterior)}</td></tr>
-              ${ext.linhas.map((l, i) => linhaTabela(l, i)).join('')}
+              ${visiveis.map((l, i) => linhaTabela(l, i)).join('')}
             </tbody>
             <tfoot class="border-t-2 border-stone-200 font-semibold dark:border-stone-700">
-              <tr><td class="px-1.5 py-2" colspan="9">${periodo.escolhido ? 'Total do período' : 'Total do mês'}</td><td class="whitespace-nowrap px-1.5 py-2 text-right">${moeda(ext.credito)}</td><td class="whitespace-nowrap px-1.5 py-2 text-right">${moeda(ext.debito)}</td><td class="whitespace-nowrap px-1.5 py-2 text-right ${corSaldo(ext.saldoFinal)}">${moeda(ext.saldoFinal)}</td></tr>
+              <tr><td class="px-1.5 py-2" colspan="9">${filtro.tipo ? `Total (só ${TIPOS_LINHA.find(([v]) => v === filtro.tipo)[1].toLowerCase()})` : periodo.escolhido ? 'Total do período' : 'Total do mês'}</td><td class="whitespace-nowrap px-1.5 py-2 text-right">${moeda(somaVisivel('credito'))}</td><td class="whitespace-nowrap px-1.5 py-2 text-right">${moeda(somaVisivel('debito'))}</td><td class="whitespace-nowrap px-1.5 py-2 text-right ${corSaldo(ext.saldoFinal)}">${moeda(ext.saldoFinal)}</td></tr>
             </tfoot>
           </table>
         </div>
-        <ul class="grid gap-2 px-4 pb-4 md:hidden">${ext.linhas.map((l, i) => linhaCartao(l, i)).join('')}</ul>`
+        <ul class="grid gap-2 px-4 pb-4 md:hidden">${visiveis.map((l, i) => linhaCartao(l, i)).join('')}</ul>
+        ${filtro.tipo ? `<p class="px-4 pb-4 text-sm text-stone-600 dark:text-stone-400">O saldo de cada linha continua contando tudo (cargas, insumos e recebimentos).</p>` : ''}`
         : `<div class="px-4 pb-4">${estadoVazio(periodo.escolhido ? 'Nada nesta conta neste período' : 'Nada nesta conta em ' + mes, 'As cargas desta conta, os insumos e os recebimentos lançados aparecem aqui.', filtro.conta && filtro.conta !== SEM_CONTA ? '<a href="#carga" class="btn-sec">Registrar carga</a>' : '')}</div>`}
       </section>
     </div>`;
+
+    graficoSaldo(el, ext, periodo);
 
     // ---------- eventos
     el.onchange = (e) => {
@@ -183,7 +206,11 @@ export default {
     el.onclick = async (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.filtrarPeriodo !== undefined) {
+      if (b.dataset.tipoLinha !== undefined) {
+        filtro.tipo = b.dataset.tipoLinha;
+        await ctx.atualizar();
+        el.querySelector(`[data-tipo-linha="${filtro.tipo}"]`)?.focus({ preventScroll: true });
+      } else if (b.dataset.filtrarPeriodo !== undefined) {
         filtrarPeriodo();
       } else if (b.dataset.mesInteiro !== undefined) {
         filtro.de = ''; filtro.ate = '';
@@ -384,16 +411,16 @@ function linhaTabela(l) {
 function linhaCartao(l) {
   const c = l.tipo === 'carga';
   return `<li class="rounded-xl border border-stone-200 p-3 text-sm dark:border-stone-800">
-    <div class="flex items-start justify-between gap-3">
+    <div class="grid gap-2">
       <div class="min-w-0">${descricaoHTML(l)}
         <p class="mt-0.5 text-stone-600 dark:text-stone-400">${[dataCompleta(l.data), l.nota ? `Nota ${l.nota}` : '', l.destino].filter(Boolean).map(esc).join(' · ')}</p>
         ${l.tipo === 'insumo' ? `<p class="mt-0.5 tabular-nums text-stone-600 dark:text-stone-400">Insumo · ${l.pct_produtor < 100 ? `${numero(l.pct_produtor, 2)}% de ${brl(l.total)} cobrado do produtor` : 'descontado do produtor'} · ${brl(l.valor_unitario)} cada</p>` : ''}
         ${c ? `<p class="mt-0.5 tabular-nums text-stone-600 dark:text-stone-400">${numero(l.tbs, 1)} Tbs · ${pct(l.pct)} · ${numero(l.kg, 2)} kg${l.media != null ? ` · média ${media(l.media)}` : ''} · ${brl(l.preco)}/kg</p>` : ''}
       </div>
-      <p class="shrink-0 text-right tabular-nums">
-        ${l.credito ? `<span class="block font-semibold text-brand-800 dark:text-brand-300">+${brl(l.credito)}</span>` : ''}
-        ${l.debito ? `<span class="block font-semibold text-amber-800 dark:text-amber-300">−${brl(l.debito)}</span>` : ''}
-        <span class="block text-xs ${corSaldo(l.saldo)}">Saldo ${brl(l.saldo)}</span>
+      <p class="flex items-baseline justify-between gap-3 border-t border-stone-100 pt-2 tabular-nums dark:border-stone-800">
+        ${l.credito ? `<span class="font-semibold text-brand-800 dark:text-brand-300">+${brl(l.credito)} <span class="text-xs font-normal">recebido</span></span>` : ''}
+        ${l.debito ? `<span class="font-semibold text-amber-800 dark:text-amber-300">−${brl(l.debito)} <span class="text-xs font-normal">a receber</span></span>` : ''}
+        <span class="text-xs ${corSaldo(l.saldo)}">Saldo ${brl(l.saldo)}</span>
       </p>
     </div>
   </li>`;
@@ -472,5 +499,33 @@ async function editarMovimento(mov, ctx) {
       toast(`${novo ? `Lançado: ${brl(valor)}` : 'Lançamento atualizado'}${noCaixaAgora ? ' (também no Caixa)' : ''}`, { acao: desfazendo(desfazer, ctx.atualizar) });
       ctx.atualizar();
     } catch (err) { toast(err.message, { tipo: 'erro' }); }
+  });
+}
+
+// ---------- gráfico: quanto falta receber, dia a dia (o contrário do saldo)
+async function graficoSaldo(el, ext, periodo) {
+  const alvo = el.querySelector('[data-grafico-saldo]');
+  if (!alvo) return;
+  const { cores, base, eixoCategoria, eixoValor, desenhar, liberarSoltos } = await import('../../components/graficos.js');
+  if (!alvo.isConnected) return;
+  liberarSoltos();
+  const c = cores();
+  // fim de cada dia com movimento, começando pelo saldo anterior
+  const dias = new Map([[periodo.de, -ext.saldoAnterior]]);
+  for (const l of ext.linhas) dias.set(l.data, -l.saldo);
+  const pontos = [...dias].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const curto = (v) => (Math.abs(v) >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} mil` : `R$ ${Math.round(v)}`);
+  desenhar(alvo, {
+    ...base(c),
+    grid: { left: 8, right: 16, top: 12, bottom: 8, containLabel: true },
+    tooltip: { ...base(c).tooltip, trigger: 'axis', formatter: (ps) => `<div style="font-weight:600">${dataCompleta(pontos[ps[0].dataIndex][0])}</div>${ps[0].value >= 0 ? 'Falta receber' : 'Recebido a mais'}: <strong>${brl(Math.abs(ps[0].value))}</strong>` },
+    xAxis: eixoCategoria(c, pontos.map(([d]) => `${d.slice(8, 10)}/${d.slice(5, 7)}`), { boundaryGap: false }),
+    yAxis: eixoValor(c, curto, { scale: true }),
+    series: [{
+      type: 'line', step: 'end', data: pontos.map(([, v]) => Math.round(v * 100) / 100), symbol: 'circle', symbolSize: 7,
+      lineStyle: { width: 2, color: c.principal }, itemStyle: { color: c.principal, borderColor: c.fundo, borderWidth: 2 },
+      areaStyle: { color: c.principal, opacity: 0.08 },
+      markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: c.texto2, type: 'dashed', width: 1 }, data: [{ yAxis: 0 }] },
+    }],
   });
 }

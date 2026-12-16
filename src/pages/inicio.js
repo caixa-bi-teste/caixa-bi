@@ -1,5 +1,5 @@
 // Tela inicial: saldos, resumo do mês, contas a pagar, faturas e gráfico por categoria
-import { brl, brlCurto, esc, mesISO, somarDias, nomeMes } from '../lib/format.js';
+import { brl, brlCurto, esc, mesISO, somarDias, nomeMes, hojeISO } from '../lib/format.js';
 import { store, cartoesAtivos, areaDaCategoria, GRUPOS_SEPARADOS, contaNoSaldo, dividirContasDoSaldo } from '../lib/store.js';
 import { saldosContas, lancamentosDoMes, parcelasDoMes, pendentesAte, pagamentosDeFatura, salvarItem } from '../lib/api.js';
 import { gastosPorCategoria, totalDoCartao, resumoPorArea, entradasPorCategoria, situacaoFatura } from '../lib/calculos.js';
@@ -61,6 +61,17 @@ export default {
       <div class="grid gap-4">
         ${quadroSaldo(noSaldo, outras, total, totalOutras, saldos)}
 
+        <section class="card" aria-labelledby="t-pagar">
+          <div class="mb-1 flex flex-wrap items-baseline justify-between gap-x-2">
+            <h2 id="t-pagar" class="card-titulo mb-0">Contas a pagar e receber</h2>
+            <span class="text-sm text-stone-600 dark:text-stone-400">atrasadas e próximos 7 dias</span>
+          </div>
+          ${pendentes.length ? resumoPendentes(pendentes) : ''}
+          ${pendentes.length
+            ? `<ul data-lista>${pendentes.map((l) => itemLancamento(l, { mostrarPrazo: true })).join('')}</ul>`
+            : estadoVazio('Tudo em dia', 'Nenhuma conta atrasada ou vencendo nos próximos 7 dias.')}
+        </section>
+
         ${temSeparadas ? `<section class="card" aria-labelledby="t-total">
           <h2 id="t-total" class="card-titulo mb-1">Total do mês: casa + ${GRUPOS_SEPARADOS.filter((g) => areas[g].movimentos > 0).join(' + ').toLowerCase()}</h2>
           <p class="mb-3 text-sm text-stone-600 dark:text-stone-400">Soma dos resumos abaixo em ${esc(nomeMes(store.mes).toLowerCase())}.</p>
@@ -79,15 +90,6 @@ export default {
         ${GRUPOS_SEPARADOS.filter((g) => store.categorias.some((c) => c.grupo === g) && (g === 'Fazenda' || areas[g].movimentos > 0))
           .map((g) => quadroArea(g, areas[g], gastos, entradasCat)).join('')}
 
-        <section class="card" aria-labelledby="t-pagar">
-          <div class="mb-1 flex flex-wrap items-baseline justify-between gap-x-2">
-            <h2 id="t-pagar" class="card-titulo mb-0">Contas a pagar e receber</h2>
-            <span class="text-sm text-stone-600 dark:text-stone-400">atrasadas e próximos 7 dias</span>
-          </div>
-          ${pendentes.length
-            ? `<ul data-lista>${pendentes.map((l) => itemLancamento(l, { mostrarPrazo: true })).join('')}</ul>`
-            : estadoVazio('Tudo em dia', 'Nenhuma conta atrasada ou vencendo nos próximos 7 dias.')}
-        </section>
       </div>
 
       <div class="grid gap-4">
@@ -124,7 +126,9 @@ export default {
           <h2 id="t-grafico" class="card-titulo mb-1">Gastos por categoria</h2>
           <p class="text-2xl font-bold tabular-nums">${brl(somaGrafico)}</p>
           <p class="mb-3 text-sm text-stone-600 dark:text-stone-400">Caixa + cartões no mês. Toque numa barra para ver os detalhes.</p>
-          ${categoriasGrafico.length ? barrasCategorias(gastos, categoriasGrafico) : estadoVazio('Nenhuma categoria no gráfico', 'Escolha quais categorias aparecem aqui em Ajustes > Categorias.')}
+          ${categoriasGrafico.length ? (somaGrafico ? barrasCategorias(gastos, categoriasGrafico, { mostrarZeradas: false }) : '<p class="text-sm text-stone-600 dark:text-stone-400">Nenhum gasto nessas categorias no mês.</p>') : estadoVazio('Nenhuma categoria no gráfico', 'Escolha quais categorias aparecem aqui em Ajustes > Categorias.')}
+          ${(() => { const zeradas = categoriasGrafico.filter((c) => !gastos.get(c.id)).length; return zeradas && somaGrafico ? `<p class="mt-2 px-2 text-sm text-stone-600 dark:text-stone-400">${zeradas} ${zeradas === 1 ? 'categoria' : 'categorias'} sem gasto no mês.</p>` : ''; })()}
+          <a href="#analise" class="btn-neutro mt-3 w-full">${icone('relatorio')} Ver a análise completa</a>
         </section>
       </div>
     </div>`;
@@ -280,4 +284,17 @@ function cartaoResina(contas) {
     </li>`).join('')}</ul>
     <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">Recebimentos lançados na conta corrente com "lançar também no Caixa" entram como entrada nas contas acima.</p>
   </section>`;
+}
+
+/** Resumo em cima da lista: quantas estão atrasadas e quanto sai e entra nos próximos dias */
+function resumoPendentes(pendentes) {
+  const hoje = hojeISO();
+  const atrasadas = pendentes.filter((l) => l.vencimento < hoje);
+  const soma = (tipo) => pendentes.filter((l) => l.tipo === tipo).reduce((t, l) => t + Number(l.valor), 0);
+  const sai = soma('saida'), entra = soma('entrada');
+  return `<p class="mb-2 flex flex-wrap gap-1.5" data-resumo-pendentes>
+    ${atrasadas.length ? `<span class="selo selo-atraso">${atrasadas.length} ${atrasadas.length === 1 ? 'atrasada' : 'atrasadas'}</span>` : ''}
+    ${sai ? `<span class="selo selo-neutro">A pagar ${brl(sai)}</span>` : ''}
+    ${entra ? `<span class="selo selo-ok">A receber ${brl(entra)}</span>` : ''}
+  </p>`;
 }

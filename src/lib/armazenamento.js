@@ -1,6 +1,6 @@
 // Guarda dados no aparelho usando o IndexedDB do navegador (aguenta muito mais que o localStorage
 // e continua lá depois de fechar o navegador).
-const NOME = 'caixa-familia';
+const NOME = 'caixa-familia-bi'; // versão de teste: banco separado do sistema da empresa (mesmo endereço base no GitHub Pages)
 let conexao;
 
 function abrir() {

@@ -60,7 +60,7 @@ async function importarPdf(arquivo, aoTerminar) {
     }
     dados = lerBackup(texto);
   } catch (e) {
-    toast(e.message === 'NAO_PDF' ? 'Esse arquivo não é um PDF.' : 'Não consegui ler os dados desse PDF. Gere o PDF de novo no sistema.', { tipo: 'erro' });
+    toast(e.message === 'NAO_PDF' ? 'Esse arquivo não é um PDF.' : e.message.startsWith('Este arquivo é do sistema da empresa') ? e.message : 'Não consegui ler os dados desse PDF. Gere o PDF de novo no sistema.', { tipo: 'erro' });
     return;
   }
   const previa = juntarTabelas(local.tabelas(), dados.tabelas);

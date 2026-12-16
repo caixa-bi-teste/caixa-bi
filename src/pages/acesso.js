@@ -11,7 +11,7 @@ const app = () => document.getElementById('app');
 const marca = (subtitulo) => `
   <div class="mb-6 flex flex-col items-center gap-3 text-center">
     <span class="flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-lg font-bold text-white" aria-hidden="true">R$</span>
-    <div><h1 class="text-2xl font-bold">Caixa da Família</h1>
+    <div><h1 class="flex items-center gap-2 text-2xl font-bold">Caixa da Família <span class="selo selo-aberto text-xs" title="Versão de teste: dados separados do sistema da empresa">TESTE</span></h1>
     <p class="text-stone-600 dark:text-stone-400">${subtitulo}</p></div>
   </div>`;
 
@@ -37,7 +37,7 @@ function ligarMostrarSenha(raiz) {
 
 // ---------- Primeiro acesso: criar usuário e senha
 export function telaPrimeiroAcesso(aoEntrar, restaurando = null) {
-  document.title = 'Começar · Caixa da Família';
+  document.title = 'Começar · Caixa BI (teste)';
   app().innerHTML = `
   <main class="grid min-h-dvh place-items-center p-4">
     <div class="w-full max-w-sm animate-entrar">
@@ -55,6 +55,11 @@ export function telaPrimeiroAcesso(aoEntrar, restaurando = null) {
           <input type="checkbox" name="exemplo" class="mt-0.5 size-5 accent-brand-600">
           <span><span class="block font-semibold">Começar com dados de exemplo</span>
           <span class="block text-sm text-stone-600 dark:text-stone-400">Para conhecer o sistema. Depois dá para apagar tudo em Ajustes.</span></span>
+        </label>
+        <label class="-mt-2 ml-8 flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3 has-disabled:opacity-50 dark:border-stone-700">
+          <input type="checkbox" name="exemplo_resina" class="mt-0.5 size-5 accent-brand-600" disabled>
+          <span><span class="block font-semibold">Incluir o exemplo da Resina</span>
+          <span class="block text-sm text-stone-600 dark:text-stone-400">Produtores, cargas de 2 safras e meia, insumos e conta corrente, para ver o Painel cheio.</span></span>
         </label>`}
         <div class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100" role="note">
           <strong>Guarde bem a senha.</strong> Ela protege os dados deste aparelho. Na próxima tela você recebe um <strong>código de recuperação</strong>: com ele dá para criar uma senha nova se esquecer.
@@ -66,6 +71,11 @@ export function telaPrimeiroAcesso(aoEntrar, restaurando = null) {
   </main>`;
 
   const form = app().querySelector('form');
+  // a Resina de exemplo só faz sentido junto com o exemplo do Caixa
+  if (form.exemplo && form.exemplo_resina) form.exemplo.addEventListener('change', () => {
+    form.exemplo_resina.disabled = !form.exemplo.checked;
+    if (!form.exemplo.checked) form.exemplo_resina.checked = false;
+  });
   ligarMostrarSenha(form);
   form.usuario.focus();
   app().querySelector('[data-restaurar]')?.addEventListener('click', async () => {
@@ -87,7 +97,7 @@ export function telaPrimeiroAcesso(aoEntrar, restaurando = null) {
     const botao = form.querySelector('[type=submit]');
     botao.disabled = true;
     botao.textContent = 'Preparando…';
-    const tabelas = restaurando ? restaurando.tabelas : dadosIniciais({ comExemplo: form.exemplo?.checked });
+    const tabelas = restaurando ? restaurando.tabelas : dadosIniciais({ comExemplo: form.exemplo?.checked, comResina: form.exemplo?.checked && form.exemplo_resina?.checked });
     const codigo = await local.criarConta(usuario, senha, tabelas);
     await mostrarCodigoRecuperacao(codigo, { motivo: 'criado' });
     if (restaurando) toast('Backup restaurado');
@@ -97,7 +107,7 @@ export function telaPrimeiroAcesso(aoEntrar, restaurando = null) {
 
 // ---------- Ao abrir o sistema: pedir a senha
 export function telaSenha(usuario, aoEntrar) {
-  document.title = 'Entrar · Caixa da Família';
+  document.title = 'Entrar · Caixa BI (teste)';
   let erros = 0;
   app().innerHTML = `
   <main class="grid min-h-dvh place-items-center p-4">

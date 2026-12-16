@@ -10,6 +10,8 @@ import { icone, estadoVazio } from '../lib/ui.js';
 
 // Os filtros e a seleção ficam guardados enquanto o sistema estiver aberto
 const filtros = { busca: '', contas: [], categoria: '', situacao: '', de: '', ate: '', periodoMes: '' };
+/** No celular, os filtros (contas, categoria, situação e datas) ficam atrás do botão "Filtros". A projeção pode ser recolhida. */
+const telaExtrato = { filtrosAbertos: false, projecaoAberta: null };
 const filtroVazio = () => ({ busca: '', contas: [], categoria: '', situacao: '', de: '', ate: '', periodoMes: '' });
 const filtrando = () => !!(filtros.busca || filtros.contas.length || filtros.categoria || filtros.situacao || filtros.de || filtros.ate);
 const dataValida = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d >= '2000-01-01' && d <= '2100-12-31';
@@ -93,8 +95,14 @@ function quadroProjecao(p, { inicio, fim, hoje, mesEscolhido, comFaturas }) {
     <div class="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 ${borda ? 'border-t border-stone-200 dark:border-stone-700' : ''}">
       <dt class="${destaque ? 'font-semibold' : 'text-stone-600 dark:text-stone-400'}">${rotulo}${nota ? ` <span class="text-xs font-normal text-stone-500 dark:text-stone-400">${nota}</span>` : ''}</dt>
       <dd class="tabular-nums ${destaque ? 'text-base font-bold' : 'font-semibold'} ${classe}" ${dado}>${sinal}${brl(valor)}</dd></div>`;
-  return `<section class="card mb-3 p-3 sm:p-4" aria-labelledby="t-projecao" data-projecao>
-    <h2 id="t-projecao" class="card-titulo mb-1 flex items-center gap-2">${icone('calendario', 'size-4')} Projeção do caixa em ${esc(nome(0))}</h2>
+  const aberta = telaExtrato.projecaoAberta ?? matchMedia('(min-width: 640px)').matches; // no celular começa fechada
+  return `<details class="group card mb-3 p-3 sm:p-4" data-projecao ${aberta ? 'open' : ''}>
+    <summary class="-m-1 flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg p-1 [&::-webkit-details-marker]:hidden">
+      <h2 id="t-projecao" class="card-titulo mb-0 flex min-w-0 basis-full items-center gap-2 sm:basis-auto sm:flex-1">${icone('calendario', 'size-4')} Projeção do caixa em ${esc(nome(0))}</h2>
+      <span class="flex-1 text-sm text-stone-600 sm:flex-none dark:text-stone-400">${passou ? 'Saldo final' : 'Saldo final projetado'} <strong class="tabular-nums text-texto dark:text-stone-100 ${cor(p.final)}">${brl(p.final)}</strong></span>
+      <span class="text-stone-400 transition group-open:rotate-90" aria-hidden="true">${icone('direita', 'size-4')}</span>
+    </summary>
+    <div class="mt-2">
     <p class="mb-1 text-sm text-stone-600 dark:text-stone-400">${passou
       ? 'O que aconteceu neste mês nas contas da tela.'
       : `Conta como se tudo o que está em aberto fosse pago ou recebido no vencimento (o que está atrasado conta como hoje)${comFaturas ? ', com as faturas dos cartões' : ''}.`}</p>
@@ -108,7 +116,8 @@ function quadroProjecao(p, { inicio, fim, hoje, mesEscolhido, comFaturas }) {
       ${linha(passou ? 'Saldo final' : 'Saldo final projetado', p.final, { classe: cor(p.final), destaque: true, borda: true, dado: 'data-proj-final' })}
     </dl>
     ${passou ? '' : `<p class="mt-1 text-sm text-stone-600 dark:text-stone-400" data-proj-proximo>Vira o saldo inicial de <strong>${esc(nome(1))}</strong>. Avance o mês no topo para continuar o planejamento.</p>`}
-  </section>`;
+    </div>
+  </details>`;
 }
 
 export default {
@@ -154,6 +163,8 @@ export default {
             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">${icone('busca')}</span>
             <input id="f-busca" type="search" class="campo pl-10" placeholder="Buscar (descrição, pessoa, produtor)…" value="${esc(filtros.busca)}" autocomplete="off">
           </div>
+          ${(() => { const n = [filtros.contas.length, filtros.categoria, filtros.situacao, periodo.escolhido].filter(Boolean).length; return `<button type="button" class="btn-neutro sm:hidden" data-mais-filtros aria-expanded="${telaExtrato.filtrosAbertos || n > 0}" aria-controls="f-extras">${icone('ajustes', 'size-4')} Filtros${n ? ` <span class="selo selo-ok">${n}</span>` : ''}</button>`; })()}
+          <div id="f-extras" class="grid gap-2 sm:contents ${telaExtrato.filtrosAbertos || filtros.contas.length || filtros.categoria || filtros.situacao || periodo.escolhido ? '' : 'max-sm:hidden'}">
           <details class="group relative" data-filtro-contas>
             <summary class="campo flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden" aria-label="Filtrar por conta: ${esc(rotuloContas())}">
               <span class="min-w-0 flex-1 truncate" data-contas-rotulo>${esc(rotuloContas())}</span>
@@ -180,6 +191,7 @@ export default {
             ${periodo.escolhido ? `<button type="button" class="btn-neutro" data-mes-inteiro>${icone('x')} Mês inteiro</button>` : ''}
             <p class="dica w-full" data-periodo-erro hidden role="alert"></p>
           </fieldset>
+          </div>
         </div>
         <div id="resultado"></div>
       </div>
@@ -334,6 +346,16 @@ export default {
       }
     };
     el.onclick = async (e) => {
+      // projeção aberta ou fechada: lembra ao trocar de mês ou filtrar
+      const resumoProj = e.target.closest('[data-projecao] > summary');
+      if (resumoProj) { const d = resumoProj.parentElement; setTimeout(() => { telaExtrato.projecaoAberta = d.open; }); return; }
+      const mais = e.target.closest('[data-mais-filtros]');
+      if (mais) {
+        telaExtrato.filtrosAbertos = mais.getAttribute('aria-expanded') !== 'true';
+        mais.setAttribute('aria-expanded', String(telaExtrato.filtrosAbertos));
+        el.querySelector('#f-extras').classList.toggle('max-sm:hidden', !telaExtrato.filtrosAbertos);
+        return;
+      }
       if (e.target.closest('[data-filtrar-periodo]')) return filtrarPeriodo();
       if (e.target.closest('[data-mes-inteiro]')) {
         filtros.de = ''; filtros.ate = '';

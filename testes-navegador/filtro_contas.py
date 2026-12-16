@@ -134,6 +134,9 @@ async def main():
 
         # celular
         await pg.set_viewport_size({'width': 360, 'height': 780}); await pg.wait_for_timeout(300)
+        # no celular, os filtros ficam atrás do botão "Filtros" (aparecem sozinhos quando algum está ligado)
+        if await pg.locator('[data-mais-filtros][aria-expanded=false]').is_visible():
+            await pg.click('[data-mais-filtros]'); await pg.wait_for_timeout(200)
         await marcar(pg, a); await marcar(pg, b2)
         larg = await pg.evaluate('document.documentElement.scrollWidth')
         caixa = await pg.locator(f'{MENU} fieldset').bounding_box()

@@ -42,7 +42,7 @@ async def main(dev, grande=False):
         await ver('tour')
         await pular_tour(pg)
         if grande:
-            await pg.evaluate("localStorage.setItem('caixa-preferencias', JSON.stringify({tema:'auto',textoGrande:true,tourVisto:true}))"); await pg.reload(); await pg.wait_for_selector('#senha'); await pg.fill('#senha', SENHA); await pg.click('button[type=submit]'); await pg.wait_for_selector('#titulo-pagina'); await pg.wait_for_timeout(600)
+            await pg.evaluate("localStorage.setItem('caixa-bi-preferencias', JSON.stringify({tema:'auto',textoGrande:true,tourVisto:true}))"); await pg.reload(); await pg.wait_for_selector('#senha'); await pg.fill('#senha', SENHA); await pg.click('button[type=submit]'); await pg.wait_for_selector('#titulo-pagina'); await pg.wait_for_timeout(600)
         # ---- cadastros com nomes no limite
         await ir('ajustes'); await abrir_tudo()
         for tab in ['contas','cartoes','categorias','pessoas']:

@@ -10,11 +10,12 @@ import extrato from './pages/extrato.js';
 import novo from './pages/novo.js';
 import cartoes from './pages/cartoes.js';
 import relatorio from './pages/relatorio.js';
+import analise from './pages/analise.js';
 import ajustes from './pages/ajustes.js';
 import ajuda from './pages/ajuda.js';
 import { TELAS_RESINA } from './modulos/resina/telas.js';
 
-const TELAS = { inicio, extrato, novo, cartoes, relatorio, ajustes, ajuda, ...TELAS_RESINA };
+const TELAS = { inicio, extrato, novo, cartoes, relatorio, analise, ajustes, ajuda, ...TELAS_RESINA };
 let parametro = null;
 let telaAtual = null;
 let redesenharMes = () => {};
@@ -48,7 +49,7 @@ function navegar(primeiraVez) {
   marcarMenu(rota);
   const titulo = typeof telaAtual.tituloPara === 'function' ? telaAtual.tituloPara(parametro) : telaAtual.titulo;
   document.getElementById('titulo-pagina').textContent = titulo;
-  document.title = `${titulo} · Caixa da Família`;
+  document.title = `${titulo} · Caixa BI (teste)`;
   redesenharMes = seletorMes(telaAtual.usaMes, () => desenhar(true)) || (() => {});
   desenhar(false).then(() => {
     // leva o foco para o título (quem usa leitor de tela ouve em qual tela entrou)

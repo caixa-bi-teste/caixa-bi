@@ -28,7 +28,7 @@ const VERIFICADOR_V1 = 'caixa-ok'; // usado só para abrir dados da versão ante
 // memória e grava tudo de uma vez. Sem combinar, a última a gravar apagaria o que a outra fez.
 // Por isso, quem grava avisa as outras, e elas recarregam os dados antes de continuar.
 const ESTA_ABA = crypto.randomUUID();
-const canal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('caixa-familia') : null;
+const canal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('caixa-familia-bi') : null;
 if (canal) {
   canal.onmessage = (e) => {
     if (e.data?.de === ESTA_ABA) return;

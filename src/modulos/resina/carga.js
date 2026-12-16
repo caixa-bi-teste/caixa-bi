@@ -161,11 +161,14 @@ export default {
           <textarea id="c-obs" name="obs" rows="2" maxlength="300" class="campo">${esc(est.obs || '')}</textarea></div>
       </section>
 
-      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-        ${est.id ? `<button type="button" class="btn-neutro text-red-700 dark:text-red-400" data-excluir-carga>${icone('lixo')} Excluir carga</button>` : ''}
-        <span class="flex-1"></span>
-        <a href="#cargas" class="btn-neutro">Cancelar</a>
-        <button type="submit" class="btn-primario sm:min-w-44">${icone('check')} ${est.id ? 'Salvar mudanças' : 'Salvar carga'}</button>
+      <!-- barra que acompanha a rolagem: os totais ficam sempre à vista enquanto a pessoa preenche -->
+      <div class="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border border-stone-200 bg-cartao/95 p-2 shadow-lg backdrop-blur lg:bottom-4 dark:border-stone-700 dark:bg-stone-900/95">
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="w-full min-w-0 px-2 text-sm tabular-nums sm:w-auto sm:flex-1" data-barra-resumo></p>
+          ${est.id ? `<button type="button" class="btn-neutro px-3 text-red-700 dark:text-red-400" data-excluir-carga aria-label="Excluir carga">${icone('lixo')}<span class="max-sm:hidden">Excluir carga</span></button>` : ''}
+          <a href="#cargas" class="btn-neutro flex-1 sm:flex-none">Cancelar</a>
+          <button type="submit" class="btn-primario flex-[2] sm:min-w-44 sm:flex-none">${icone('check')} ${est.id ? 'Salvar mudanças' : 'Salvar carga'}</button>
+        </div>
       </div>
     </form>`;
 
@@ -460,6 +463,10 @@ function atualizar(form) {
   form.querySelector('[data-avisos]').innerHTML = avisos.map((a) =>
     `<li class="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">${icone('alerta', 'mt-0.5 size-4')}<span>${esc(a)}</span></li>`).join('');
 
+  const barra = form.querySelector('[data-barra-resumo]');
+  if (barra) barra.innerHTML = r.totais.tbs
+    ? `<strong>${numero(r.totais.tbs, 1)} Tbs</strong> · ${kg(r.totais.kg)} · <strong>${brl(r.totais.valor)}</strong>${avisos.length ? ` <span class="ml-1 inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">${icone('alerta', 'size-3.5')}${avisos.length} ${avisos.length === 1 ? 'aviso' : 'avisos'}</span>` : ''}`
+    : '<span class="text-stone-600 dark:text-stone-400">Adicione os produtores e os Tbs de cada um</span>';
   form.querySelector('[data-totais]').innerHTML = [
     ['Tbs', numero(r.totais.tbs, 1)], ['Resina', kg(r.totais.kg)], ['kg por Tb', r.totais.tbs ? media(r.kgPorTb) : '—'],
     ['Valor da carga', brl(r.totais.valor)], ['Produtores', brl(r.totais.produtor)], ['Arrendamento', brl(r.totais.arrendamento)],

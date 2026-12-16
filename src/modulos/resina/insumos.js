@@ -102,8 +102,11 @@ export default {
                 <span class="font-bold tabular-nums">${brl(total)}</span>
               </span>
               <span class="mt-0.5 block text-sm text-stone-600 dark:text-stone-400">${[dataCompleta(e.data), e.nota, e.obs].filter(Boolean).map(esc).join(' · ')}</span>
-              <span class="mt-0.5 block text-sm tabular-nums text-stone-600 dark:text-stone-400">${divisao.map((d) => `${varios ? `${esc(nomeProdutor(d.produtor_id))} paga` : 'Produtor paga'} <strong class="text-stone-800 dark:text-stone-200">${brl(d.parte)}</strong>`).join(' · ')} · proprietária ${brl(total - doProdutores)}</span>
-              <span class="mt-1 block text-sm tabular-nums">${e.itens.map((i) => `${esc(nomeProduto(i.produto_id))}: ${esc(quantidade(i.quantidade, i.produto_id))} × ${brl(i.valor_unitario)} <span class="text-stone-600 dark:text-stone-400">(${varios ? `${esc(nomeProdutor(i.produtor_id))}, ` : ''}${numero(pctDoProdutor(i), 2)}% do produtor)</span>`).join(' · ')}</span>
+              <span class="mt-2 grid gap-1 border-t border-stone-100 pt-2 text-sm tabular-nums dark:border-stone-800">${e.itens.map((i) => `<span class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+                <span class="min-w-0"><span class="font-medium">${esc(nomeProduto(i.produto_id))}</span>
+                  <span class="block text-xs text-stone-600 sm:inline sm:text-sm dark:text-stone-400">${esc(quantidade(i.quantidade, i.produto_id))} × ${brl(i.valor_unitario)} · ${varios ? `${esc(nomeProdutor(i.produtor_id))}, ` : ''}${numero(pctDoProdutor(i), 2)}% do produtor</span></span>
+                <span class="whitespace-nowrap">${brl(totalDoInsumo(i))}</span></span>`).join('')}</span>
+              <span class="mt-2 flex flex-wrap gap-1.5">${divisao.map((d) => `<span class="selo selo-ok">${varios ? `${esc(nomeProdutor(d.produtor_id))} paga` : 'Produtor paga'} ${brl(d.parte)}</span>`).join('')}<span class="selo selo-neutro">Proprietária ${brl(total - doProdutores)}</span></span>
             </button></li>`;
           }).join('')}</ul>
         </section>

@@ -213,7 +213,7 @@ export class Documento {
       const o = objetosDoAnexo(anexo, 'Dados do Caixa da Familia para importar de volta');
       add(o.arquivo);
       add(o.especificacao(objetos.length));
-      objetos[0] = `<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(caixa-familia-dados.json) ${objetos.length} 0 R] >> >> >>`;
+      objetos[0] = `<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(caixa-bi-dados.json) ${objetos.length} 0 R] >> >> >>`;
     }
 
     // Tudo aqui é ASCII (letras acentuadas foram escritas como \ooo), então 1 caractere = 1 byte

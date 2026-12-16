@@ -23,7 +23,7 @@ CRIAR_V1 = r"""async ([senha])=>{
     lancamentos:[{id:'l1',tipo:'saida',valor:55,descricao:'Cinema antigo',categoria_id:'k1',conta_id:'c1',vencimento:new Date().toISOString().slice(0,10),pago:true}],compras_cartao:[],parcelas:[]};
   const conta={usuario:'Maria',sal,verificador:await cif('caixa-ok'),criada_em:new Date().toISOString()};
   const dados=await cif({tabelas,ultimoBackup:null});
-  await new Promise((r,j)=>{const q=indexedDB.open('caixa-familia',1);q.onupgradeneeded=()=>q.result.createObjectStore('chaves');q.onsuccess=()=>{const tx=q.result.transaction('chaves','readwrite');tx.objectStore('chaves').put(conta,'conta');tx.objectStore('chaves').put(dados,'dados');tx.oncomplete=r;tx.onerror=j}});
+  await new Promise((r,j)=>{const q=indexedDB.open('caixa-familia-bi',1);q.onupgradeneeded=()=>q.result.createObjectStore('chaves');q.onsuccess=()=>{const tx=q.result.transaction('chaves','readwrite');tx.objectStore('chaves').put(conta,'conta');tx.objectStore('chaves').put(dados,'dados');tx.oncomplete=r;tx.onerror=j}});
 }"""
 async def main():
     async with async_playwright() as p:

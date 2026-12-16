@@ -1,5 +1,5 @@
 // Backup e exportação: backup completo (.json, o único que restaura), planilha do Excel e PDF
-import { conteudoBackup, lerBackup, restaurarBackup } from '../lib/api.js';
+import { conteudoBackup, lerBackup, restaurarBackup, APP_ID } from '../lib/api.js';
 import { local } from '../lib/local-db.js';
 import { store } from '../lib/store.js';
 import { toast, confirmar, dialogo, icone } from '../lib/ui.js';
@@ -36,7 +36,7 @@ export async function entregar(arquivo, titulo) {
 
 /** Gera o backup completo (.json). É ele que restaura os dados depois. */
 export async function fazerBackup() {
-  const nome = `caixa-familia-backup-${hojeISO()}.json`;
+  const nome = `caixa-bi-backup-${hojeISO()}.json`;
   const arquivo = new File([JSON.stringify(conteudoBackup(), null, 1)], nome, { type: 'application/json' });
   try {
     if (!(await entregar(arquivo, 'Backup do Caixa da Família'))) return false;
@@ -71,13 +71,13 @@ export async function exportar(formato, periodoId, base = 'vencimento', partes =
   const p = { ...(periodos().find((x) => x.id === periodoId) || periodos()[0]), base: excel ? 'vencimento' : base };
   const sufixo = (p.id === 'mes' ? p.inicio.slice(0, 7) : p.id === 'ano' ? p.inicio.slice(0, 4) : `completo-${hojeISO()}`)
     + (!excel && base !== 'vencimento' ? `-por-${base}` : '');
-  const nome = `caixa-familia-${excel ? 'planilhas-' : ''}${sufixo}.${f.extensao}`;
+  const nome = `caixa-bi-${excel ? 'planilhas-' : ''}${sufixo}.${f.extensao}`;
   try {
     let bytes;
     try {
       // PDF com "Permitir importar de volta": leva os dados do período dentro do arquivo
       const anexo = formato === 'pdf' && comDados ? await comprimir(JSON.stringify({
-        app: 'caixa-familia', versao: 1, tipo: 'periodo', periodo: { inicio: p.inicio, fim: p.fim, nome: p.nome },
+        app: APP_ID, versao: 1, tipo: 'periodo', periodo: { inicio: p.inicio, fim: p.fim, nome: p.nome },
         exportado_em: new Date().toISOString(), usuario: local.usuario, tabelas: dadosDoPeriodoParaAnexo(local.tabelas(), p),
       })) : null;
       bytes = await f.gerar(p, partes, { anexo });
