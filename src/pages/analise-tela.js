@@ -121,6 +121,7 @@ export async function renderAnalise(el, ctx) {
         <h2 id="t-kpi" class="text-sm font-semibold text-stone-600 dark:text-stone-400">${presetAtual ? esc(presetAtual.nome) : 'Período escolhido'} · ${dataCompleta(f.de)} a ${dataCompleta(f.ate)} · por ${esc(BASES_RELATORIO[estado.base].nome.toLowerCase())}</h2>
         <span class="flex flex-wrap gap-x-4 gap-y-1">
           <a href="#relatorio" class="text-sm font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">Relatório do mês</a>
+          <a href="#financeiro" class="text-sm font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">Painel financeiro</a>
           <button type="button" class="text-sm font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300" data-formulas>Como cada número é calculado</button>
         </span>
       </div>

@@ -148,6 +148,7 @@ export async function renderPainel(el, ctx) {
         <h2 id="t-kpi" class="text-sm font-semibold text-stone-600 dark:text-stone-400">${presetAtual ? esc(presetAtual.nome) : 'Período escolhido'} · ${textoPeriodo}</h2>
         <span class="flex flex-wrap gap-x-4 gap-y-1">
           <a href="#resina" class="text-sm font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">Produção do mês</a>
+          <a href="#financeiro" class="text-sm font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">Painel financeiro</a>
           <button type="button" class="text-sm font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300" data-formulas>Como cada número é calculado</button>
         </span>
       </div>

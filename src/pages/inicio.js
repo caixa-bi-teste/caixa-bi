@@ -128,7 +128,10 @@ export default {
           <p class="mb-3 text-sm text-stone-600 dark:text-stone-400">Caixa + cartões no mês. Toque numa barra para ver os detalhes.</p>
           ${categoriasGrafico.length ? (somaGrafico ? barrasCategorias(gastos, categoriasGrafico, { mostrarZeradas: false }) : '<p class="text-sm text-stone-600 dark:text-stone-400">Nenhum gasto nessas categorias no mês.</p>') : estadoVazio('Nenhuma categoria no gráfico', 'Escolha quais categorias aparecem aqui em Ajustes > Categorias.')}
           ${(() => { const zeradas = categoriasGrafico.filter((c) => !gastos.get(c.id)).length; return zeradas && somaGrafico ? `<p class="mt-2 px-2 text-sm text-stone-600 dark:text-stone-400">${zeradas} ${zeradas === 1 ? 'categoria' : 'categorias'} sem gasto no mês.</p>` : ''; })()}
-          <a href="#analise" class="btn-neutro mt-3 w-full">${icone('relatorio')} Ver a análise completa</a>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <a href="#analise" class="btn-neutro w-full">${icone('relatorio')} Ver a análise completa</a>
+            <a href="#financeiro" class="btn-neutro w-full">${icone('carteira')} Painel financeiro</a>
+          </div>
         </section>
       </div>
     </div>`;

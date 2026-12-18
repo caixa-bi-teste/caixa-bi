@@ -11,11 +11,12 @@ import novo from './pages/novo.js';
 import cartoes from './pages/cartoes.js';
 import relatorio from './pages/relatorio.js';
 import analise from './pages/analise.js';
+import financeiro from './pages/financeiro.js';
 import ajustes from './pages/ajustes.js';
 import ajuda from './pages/ajuda.js';
 import { TELAS_RESINA } from './modulos/resina/telas.js';
 
-const TELAS = { inicio, extrato, novo, cartoes, relatorio, analise, ajustes, ajuda, ...TELAS_RESINA };
+const TELAS = { inicio, extrato, novo, cartoes, relatorio, analise, financeiro, ajustes, ajuda, ...TELAS_RESINA };
 let parametro = null;
 let telaAtual = null;
 let redesenharMes = () => {};

@@ -11,6 +11,7 @@ const MENU = [
   ['cartoes', 'Cartões', 'cartao'],
   ['relatorio', 'Relatório', 'relatorio'],
   ['analise', 'Análise', 'relatorio'],
+  ['financeiro', 'Financeiro', 'carteira'],
   ['ajustes', 'Ajustes', 'ajustes'],
   ['ajuda', 'Como usar', 'ajuda'],
 ];
